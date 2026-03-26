@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 if __package__ is None or __package__ == "":
     sys.path.append(str(pathlib.Path(__file__).resolve().parents[1]))
@@ -23,6 +24,7 @@ from app.session import SessionManager
 from app.text_utils import parse_agent_json, sse_event
 from app.tools import ToolRegistry
 from app.tts_service import TTSService
+from app.env_utils import set_project_env, get_project_env_values, read_project_env
 
 app = FastAPI(title="Deep Agent Service (Defense Orchestrator)")
 app.add_middleware(
@@ -179,6 +181,69 @@ async def runtime_status():
 @app.get("/runtime/config")
 async def runtime_config():
     return settings.public_runtime_config()
+
+
+class EnvUpdateRequest(BaseModel):
+    entries: dict[str, str] = Field(default_factory=dict)
+
+
+@app.get("/runtime/env/status")
+async def runtime_env_status():
+    kv = read_project_env()
+    return {
+        "has_openai_key": bool(kv.get("OPENAI_API_KEY", "").strip()),
+        "has_minimax_key": bool(kv.get("MINIMAX_API_KEY", "").strip()),
+    }
+
+
+@app.get("/runtime/env/values")
+async def runtime_env_values():
+    allowed = [
+        "OPENAI_API_KEY",
+        "OPENAI_BASE_URL",
+        "OPENAI_MODEL",
+        "OPENAI_TEMPERATURE",
+        "MINIMAX_API_KEY",
+        "MINIMAX_WS_URL",
+        "MINIMAX_MODEL",
+        "MINIMAX_VOICE_ID",
+        "MINIMAX_START_BUFFER_MS",
+    ]
+    values = get_project_env_values(allowed, mask_secrets=True)
+    fallbacks = {
+        "OPENAI_BASE_URL": settings.openai_base_url,
+        "OPENAI_MODEL": settings.openai_model,
+        "OPENAI_TEMPERATURE": str(settings.openai_temperature),
+        "MINIMAX_WS_URL": settings.minimax_ws_url,
+        "MINIMAX_MODEL": settings.minimax_model,
+        "MINIMAX_VOICE_ID": settings.minimax_voice_id,
+        "MINIMAX_START_BUFFER_MS": str(settings.minimax_start_buffer_ms),
+    }
+    for k, fb in fallbacks.items():
+        item = values.get(k)
+        if item and not item.get("has_value"):
+            item["value"] = fb
+    return {"values": values}
+
+
+@app.post("/runtime/env/update")
+async def runtime_env_update(req: EnvUpdateRequest):
+    allowed = {
+        "OPENAI_API_KEY",
+        "OPENAI_BASE_URL",
+        "OPENAI_MODEL",
+        "OPENAI_TEMPERATURE",
+        "MINIMAX_API_KEY",
+        "MINIMAX_WS_URL",
+        "MINIMAX_MODEL",
+        "MINIMAX_VOICE_ID",
+        "MINIMAX_START_BUFFER_MS",
+    }
+    payload = {k: v for k, v in (req.entries or {}).items() if k in allowed}
+    if not payload:
+        return {"status": "error", "detail": "no valid entries provided"}
+    set_project_env(payload)
+    return {"status": "success", "updated_keys": sorted(payload.keys()), "restart_required": True}
 
 
 @app.post("/asr/start")
@@ -451,6 +516,13 @@ async def stop():
     await session_manager.stop_active_task()
     return {"status": "success"}
 
+
+import logging
+class EndpointFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        return record.getMessage().find("GET /status") == -1 and record.getMessage().find("GET /runtime/status") == -1
+
+logging.getLogger("uvicorn.access").addFilter(EndpointFilter())
 
 if __name__ == "__main__":
     uvicorn.run("app.main:app", host=settings.api_host, port=settings.api_port, reload=False)

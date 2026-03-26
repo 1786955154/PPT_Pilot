@@ -93,7 +93,7 @@ Execution logic: match the question to the mapping above -> immediately call `pr
 class AgentRuntime:
     def __init__(self, tools: list):
         if not settings.openai_api_key:
-            raise RuntimeError("OPENAI_API_KEY is not set.")
+            print("OPENAI_API_KEY is not set.")
 
         logger.info(
             "agent_runtime.init: model=%s base_url=%s temperature=%s langchain_debug=%s langchain_verbose=%s",

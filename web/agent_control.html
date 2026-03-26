@@ -1,256 +1,547 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Agent 自动监听面板</title>
   <style>
     :root {
-      color-scheme: light;
-      --panel: #fffdfa;
-      --line: #e7dccb;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --brand: #8b5e34;
-      --brand-dark: #6d431d;
-      --soft: #f3e8da;
-      --ok: #1f7a45;
-      --danger: #a12d22;
-      --shadow: 0 18px 50px rgba(77, 54, 27, 0.1);
+      /* 现代配色变量 */
+      --bg-body: #f1f5f9;
+      --bg-panel: #ffffff;
+      --border-color: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
       min-height: 100vh;
-      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
-      color: var(--text);
-      background:
-        radial-gradient(circle at top left, rgba(220, 205, 183, 0.65), transparent 30%),
-        linear-gradient(180deg, #f7f2e9 0%, #f0e7d9 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", "PingFang SC", sans-serif;
+      color: var(--text-main);
+      background: var(--bg-body);
+      padding: 24px;
+      display: flex;
+      justify-content: center;
     }
 
     .app {
-      width: min(1220px, calc(100vw - 24px));
-      margin: 18px auto;
-      background: rgba(255, 253, 248, 0.95);
-      border: 1px solid rgba(255,255,255,0.75);
-      border-radius: 24px;
-      box-shadow: var(--shadow);
+      width: 100%;
+      max-width: 1400px;
+      background: var(--bg-panel);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
 
+    /* 顶部导航 */
     .header {
-      padding: 18px 20px;
-      border-bottom: 1px solid var(--line);
+      padding: 20px 28px;
+      border-bottom: 1px solid var(--border-color);
       display: flex;
       justify-content: space-between;
-      gap: 16px;
       align-items: center;
-      background: rgba(255,255,255,0.45);
+      background: #ffffff;
+      gap: 20px;
     }
 
     .header h1 {
-      margin: 0;
-      font-size: 24px;
+      margin: 0 0 6px 0;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.5px;
     }
 
     .header p {
-      margin: 6px 0 0;
-      color: var(--muted);
+      margin: 0;
+      color: var(--text-muted);
       font-size: 13px;
-      line-height: 1.6;
     }
 
     .status-group {
       display: flex;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
-      justify-content: flex-end;
     }
 
     .pill {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      min-height: 36px;
-      padding: 8px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--line);
-      background: #fff;
+      padding: 6px 14px;
+      border-radius: var(--radius-full);
+      background: var(--bg-body);
+      border: 1px solid var(--border-color);
       font-size: 13px;
-      color: #374151;
+      font-weight: 500;
+      color: var(--text-main);
     }
 
     .dot {
-      width: 9px;
-      height: 9px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
-      background: #94a3b8;
+      background: #cbd5e1;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
     }
 
-    .dot.ok { background: #22c55e; }
-    .dot.live { background: #f59e0b; }
-    .dot.off { background: #94a3b8; }
+    .dot.ok {
+      background: var(--success);
+      box-shadow: 0 0 6px rgba(16, 185, 129, 0.4);
+    }
 
+    .dot.live {
+      background: var(--warning);
+      box-shadow: 0 0 6px rgba(245, 158, 11, 0.4);
+    }
+
+    .dot.off {
+      background: #cbd5e1;
+    }
+
+    /* 主体布局 */
     .layout {
-      display: grid;
-      grid-template-columns: 430px minmax(0, 1fr);
-      min-height: 780px;
+      display: flex;
+      flex: 1;
+      min-height: 750px;
     }
 
     .left {
-      padding: 18px;
-      border-right: 1px solid var(--line);
-      background: rgba(255,255,255,0.28);
+      width: 400px;
+      flex-shrink: 0;
+      padding: 24px;
+      border-right: 1px solid var(--border-color);
+      background: #fafaf9;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
     }
 
     .right {
-      padding: 18px;
+      flex: 1;
+      padding: 24px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 16px;
+      background: #ffffff;
     }
 
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 20px;
+    /* 左侧控件区 */
+    .section {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
       padding: 16px;
-    }
-
-    .card h2 {
-      margin: 0 0 6px;
-      font-size: 16px;
-    }
-
-    .card p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.6;
+      box-shadow: var(--shadow-sm);
     }
 
     .field {
-      margin-top: 12px;
+      margin-bottom: 12px;
     }
 
-    .field label {
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
       display: block;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
       font-size: 13px;
       font-weight: 600;
-      color: #4b5563;
+      color: var(--text-main);
     }
 
-    input[type="text"], textarea, select {
+    select,
+    input[type="text"],
+    textarea {
       width: 100%;
-      border: 1px solid #d8cebf;
-      border-radius: 16px;
-      background: #fffdf9;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #ffffff;
       font: inherit;
-      color: var(--text);
+      color: var(--text-main);
+      transition: all 0.2s;
     }
 
-    input[type="text"], select {
-      min-height: 46px;
-      padding: 0 14px;
+    select:focus,
+    input[type="text"]:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+
+    select {
+      height: 42px;
+      padding: 0 12px;
+      cursor: pointer;
     }
 
     textarea {
-      min-height: 170px;
+      min-height: 100px;
       resize: vertical;
-      padding: 14px;
-      line-height: 1.65;
+      padding: 12px;
+      line-height: 1.5;
     }
 
+    /* Switch 开关 */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 4px;
+    }
+
+    .switch-row .hint strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+
+    .switch-row .hint span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+    }
+
+    .switch input {
+      appearance: none;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      border-radius: var(--radius-full);
+      background: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .switch input:checked {
+      background: var(--success);
+    }
+
+    .switch input::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      transition: transform 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+    }
+
+    .switch input:checked::after {
+      transform: translateX(20px);
+    }
+
+    /* 按钮组 */
     .button-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      margin-top: 14px;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
     }
 
-    button {
-      min-height: 46px;
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 42px;
+      border-radius: 8px;
       border: none;
-      border-radius: 16px;
+      font-weight: 500;
+      font-size: 14px;
       cursor: pointer;
-      font: inherit;
-      font-weight: 600;
-      transition: transform 0.12s ease, opacity 0.12s ease;
+      transition: all 0.15s ease;
+      user-select: none;
     }
 
-    button:hover { transform: translateY(-1px); }
-    button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
 
-    .primary { background: var(--brand); color: #fff; }
-    .secondary { background: var(--soft); color: var(--brand-dark); }
-    .danger { background: #fff1ef; color: var(--danger); }
-    .wide { width: 100%; }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* 具体按钮配色 */
+    .btn-light {
+      background: #f1f5f9;
+      color: #334155;
+    }
+
+    .btn-light:hover {
+      background: #e2e8f0;
+    }
+
+    .btn.start {
+      background: #ecfdf5;
+      color: #059669;
+      border: 1px solid #a7f3d0;
+    }
+
+    .btn.start:hover {
+      background: #d1fae5;
+    }
+
+    .btn.resume {
+      background: #eff6ff;
+      color: #2563eb;
+      border: 1px solid #bfdbfe;
+    }
+
+    .btn.resume:hover {
+      background: #dbeafe;
+    }
+
+    .btn.stop {
+      background: #fef2f2;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+    }
+
+    .btn.stop:hover {
+      background: #fee2e2;
+    }
+
+    .btn.finish {
+      background: #f5f3ff;
+      color: #7c3aed;
+      border: 1px solid #ddd6fe;
+    }
+
+    .btn.finish:hover {
+      background: #ede9fe;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .wide {
+      width: 100%;
+    }
+
+    /* PTT 按住说话按钮 */
+    .ptt-row {
+      margin-top: 10px;
+    }
+
+    .ptt-round {
+      width: 100%;
+      height: 64px;
+      border-radius: var(--radius-full);
+      font-size: 16px;
+      font-weight: 600;
+      color: white;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      transition: all 0.2s;
+    }
+
+    /* 默认/松开状态 */
+    .ptt-round.start {
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      border: none;
+    }
+
+    .ptt-round.start:hover {
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.3);
+      transform: translateY(-1px);
+    }
+
+    /* 录音状态 (动态红色涟漪) */
+    .ptt-round.stop {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      border: none;
+      animation: pulse-red 1.5s infinite;
+    }
+
+    @keyframes pulse-red {
+      0% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5);
+      }
+
+      70% {
+        box-shadow: 0 0 0 15px rgba(239, 68, 68, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+      }
+    }
+
+    /* 音量条 */
+    .meter-container {
+      background: #ffffff;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+    }
 
     .meter {
-      margin-top: 12px;
-      height: 12px;
-      border-radius: 999px;
-      background: #eadfce;
+      height: 6px;
+      border-radius: var(--radius-full);
+      background: #e2e8f0;
       overflow: hidden;
+      margin-bottom: 8px;
     }
 
     .meter-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #fde68a 0%, #fb923c 50%, #ef4444 100%);
-      transition: width 0.08s linear;
+      background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+      transition: width 0.1s linear;
     }
 
     .mini {
-      margin-top: 8px;
       font-size: 12px;
-      color: var(--muted);
-      line-height: 1.6;
+      color: var(--text-muted);
+      line-height: 1.5;
     }
 
+    /* 右侧区域 */
     .banner {
-      padding: 14px 16px;
-      border-radius: 18px;
-      background: #eef8f1;
-      border: 1px solid #d6ecdc;
-      color: #285b3b;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
       font-size: 13px;
-      line-height: 1.65;
+      line-height: 1.6;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .banner::before {
+      content: "💡";
+    }
+
+    /* 终端输出区 */
+    .terminal-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--radius-md);
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      overflow: hidden;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .terminal-header {
+      height: 32px;
+      background: #1e293b;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 6px;
+    }
+
+    .terminal-header .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .terminal-header .dot:nth-child(1) {
+      background: #ef4444;
+    }
+
+    .terminal-header .dot:nth-child(2) {
+      background: #f59e0b;
+    }
+
+    .terminal-header .dot:nth-child(3) {
+      background: #10b981;
     }
 
     pre {
       margin: 0;
-      min-height: 620px;
-      max-height: 680px;
+      flex: 1;
       overflow: auto;
-      border-radius: 18px;
-      border: 1px solid #111827;
-      background: #0f1722;
-      color: #eaf0ff;
-      padding: 18px;
+      color: #f8fafc;
+      padding: 20px;
       white-space: pre-wrap;
       word-break: break-word;
-      line-height: 1.65;
-      font-family: Consolas, "Courier New", monospace;
+      line-height: 1.7;
+      font-family: "JetBrains Mono", Consolas, "Courier New", monospace;
+      font-size: 14px;
     }
 
-    @media (max-width: 1050px) {
-      .layout { grid-template-columns: 1fr; }
-      .left { border-right: none; border-bottom: 1px solid var(--line); }
-      .button-grid { grid-template-columns: 1fr; }
+    /* 美化滚动条 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+
+    pre::-webkit-scrollbar-thumb {
+      background: #334155;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        flex-direction: column;
+      }
+
+      .left {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+      }
     }
   </style>
 </head>
+
 <body>
   <div class="app">
     <div class="header">
       <div>
-        <h1>Agent 自动监听面板</h1>
-        <p>页面使用本地 Python ASR 服务做语音识别。你可以选择系统输入设备，比如麦克风、Stereo Mix、VB-CABLE 或会议回采设备。</p>
+        <h1>Agent 控制面板</h1>
+        <p>基于本地 Python ASR 服务的智能语音终端</p>
       </div>
       <div class="status-group">
         <div class="pill"><span class="dot off" id="connDot"></span><span id="connPill">未连接</span></div>
@@ -261,55 +552,82 @@
 
     <div class="layout">
       <div class="left">
-        <div class="card">
-          <h2>自动监听</h2>
-          <p>后端会直接采集你选中的系统输入设备。自动监听模式下，识别结果会追加到输入框里，等你手动点击发送。</p>
+
+        <div class="section">
           <div class="field">
-            <label for="inputDevice">输入设备</label>
+            <label for="inputDevice">🎙️ 语音输入设备</label>
             <select id="inputDevice"></select>
           </div>
-          <div class="button-grid">
-            <button class="primary" id="autoListenBtn">开启自动监听</button>
-            <button class="secondary" id="stopListenBtn">关闭自动监听</button>
-            <button class="secondary" id="refreshDevicesBtn">刷新设备</button>
-            <button class="danger" id="stopBtn">停止当前输出</button>
-            <button class="primary" id="pushTalkBtn">按住说话，松开发送</button>
-            <button class="secondary" id="startDefenseBtn">开始答辩</button>
-            <button class="secondary" id="resumeDefenseBtn">继续答辩</button>
-            <button class="secondary" id="finishBtn">结束汇报进入答辩</button>
+          <div class="switch-row">
+            <div class="hint">
+              <strong>连续自动监听</strong>
+              <span>打开后持续采集语音并追加到输入框</span>
+            </div>
+            <label class="switch" aria-label="自动监听开关">
+              <input type="checkbox" id="autoListenToggle" />
+            </label>
           </div>
-          <div class="meter">
-            <div class="meter-fill" id="meterFill"></div>
-          </div>
-          <div class="mini" id="meterText">待机</div>
-          <div class="mini" id="asrPreviewText">最近识别：暂无</div>
-          <div class="mini" id="asrStatusText">建议在飞书会议场景里，把输入设备切到你希望 ASR 监听的总输入，比如 Stereo Mix、VB-CABLE 或会议回采设备。</div>
         </div>
 
-        <div class="card" style="margin-top: 14px;">
-          <h2>手动输入</h2>
-          <p>除了自动监听，你仍然可以手动发送指令。自动监听会把语音逐句追加到输入框；点击发送后，输入框会清空。</p>
-          <div class="field">
-            <label for="threadId">thread_id</label>
-            <input id="threadId" type="text" value="web_user_001" />
+        <div class="section">
+          <label>⚡ 快捷干预指令</label>
+          <div class="button-grid">
+            <button class="btn start" id="startDefenseBtn">▶ 开始汇报</button>
+            <button class="btn resume" id="resumeDefenseBtn">⏯ 继续汇报</button>
+            <button class="btn stop" id="stopBtn">⏹ 停止输出</button>
+            <button class="btn finish" id="finishBtn">🎯 进入答辩模式</button>
           </div>
-          <div class="field">
-            <label for="input">输入框</label>
-            <textarea id="input" placeholder="输入指令或问题，例如：开始答辩 / 继续答辩 / 解释一下 RTS 这一页"></textarea>
+        </div>
+
+        <div class="section" style="background: transparent; border: none; padding: 0; box-shadow: none;">
+          <div class="ptt-row">
+            <button class="btn start ptt-round" id="pushTalkBtn">按住说话，松开发送</button>
+          </div>
+
+          <div class="meter-container" style="margin-top: 12px;">
+            <div class="meter">
+              <div class="meter-fill" id="meterFill"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <div class="mini" id="meterText">待机</div>
+              <div class="mini" id="asrPreviewText"
+                style="text-align: right; max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                最近识别：暂无</div>
+            </div>
+            <div class="mini" id="asrStatusText" style="margin-top: 6px; color: #94a3b8;">建议将输入设备切至会议回采设备或 Stereo Mix。
+            </div>
+          </div>
+        </div>
+
+        <input id="threadId" type="hidden" value="web_user_001" />
+
+        <div class="section">
+          <div class="field" style="margin-bottom: 12px;">
+            <label for="input">💬 文本指令输入</label>
+            <textarea id="input" placeholder="手动输入指令或问题，例如：解释一下这一页..."></textarea>
           </div>
           <div class="button-grid">
-            <button class="primary wide" id="sendBtn">发送</button>
-            <button class="secondary wide" id="clearBtn">清空输出</button>
+            <button class="btn btn-light" id="clearBtn">清空面板</button>
+            <button class="btn btn-primary" id="sendBtn">发送指令 (Ctrl+Enter)</button>
           </div>
-          <div class="mini" id="statusText"></div>
+          <div class="mini" id="statusText" style="margin-top: 8px; text-align: center;"></div>
         </div>
+
       </div>
 
       <div class="right">
         <div class="banner">
-          推荐用法：自动监听模式适合连续收集语音到输入框。按住说话模式会先停止当前 TTS，再开始监听，松开后自动把这次说话内容发给 agent。
+          推荐用法：自动监听模式适合连续收集语音。使用“按住说话”会先停止当前 TTS 并开始监听，松开后自动发送对话内容给 Agent。
         </div>
-        <pre id="output"></pre>
+
+        <div class="terminal-wrapper">
+          <div class="terminal-header">
+            <div class="dot"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+          </div>
+          <pre id="output"></pre>
+        </div>
       </div>
     </div>
   </div>
@@ -321,9 +639,7 @@
     const sendBtn = document.getElementById('sendBtn');
     const clearBtn = document.getElementById('clearBtn');
     const stopBtn = document.getElementById('stopBtn');
-    const autoListenBtn = document.getElementById('autoListenBtn');
-    const stopListenBtn = document.getElementById('stopListenBtn');
-    const refreshDevicesBtn = document.getElementById('refreshDevicesBtn');
+    const autoListenToggle = document.getElementById('autoListenToggle');
     const pushTalkBtn = document.getElementById('pushTalkBtn');
     const startDefenseBtn = document.getElementById('startDefenseBtn');
     const resumeDefenseBtn = document.getElementById('resumeDefenseBtn');
@@ -348,6 +664,8 @@
     let pushToTalkActive = false;
     let pushToTalkPendingSend = false;
     let pushToTalkBuffer = '';
+    let spacePressActive = false;
+    let presentationLocked = false;
 
     function appendOut(text) {
       outputEl.textContent += text;
@@ -397,19 +715,24 @@
     }
 
     function resetPushToTalkButton() {
-      pushTalkBtn.textContent = '按住说话，松开发送';
-      pushTalkBtn.classList.remove('danger');
-      pushTalkBtn.classList.add('primary');
+      pushTalkBtn.innerHTML = '按住说话，松开发送';
+      pushTalkBtn.className = 'btn start ptt-round';
+    }
+
+    function setPresentationLocked(locked) {
+      presentationLocked = !!locked;
+      startDefenseBtn.disabled = presentationLocked;
+      resumeDefenseBtn.disabled = presentationLocked;
     }
 
     async function stopAgent() {
       try {
         if (abortController) abortController.abort();
         abortController = null;
-      } catch {}
+      } catch { }
       try {
         await fetch(`${API_BASE}/stop`, { method: 'POST' });
-      } catch {}
+      } catch { }
       setStatus('已停止当前 Agent 流。');
       setConnState('已停止', 'off');
     }
@@ -501,7 +824,8 @@
       };
     }
 
-    async function startAsr() {
+    async function startAsr(options = {}) {
+      const { updateToggleOnFailure = false } = options;
       ensureAsrEvents();
       try {
         const rawValue = inputDeviceEl.value;
@@ -524,13 +848,14 @@
       } catch (err) {
         setStatus(`开启 ASR 监听失败：${String(err)}`);
         setMicState('ASR 启动失败', 'off');
+        if (updateToggleOnFailure && autoListenToggle) autoListenToggle.checked = false;
       }
     }
 
     async function stopAsr() {
       try {
         await fetch(`${API_BASE}/asr/stop`, { method: 'POST' });
-      } catch {}
+      } catch { }
       autoListeningEnabled = false;
       setListenState(false, false);
       setMicState('ASR 待机', 'ok');
@@ -542,11 +867,11 @@
       pushToTalkActive = true;
       pushToTalkPendingSend = false;
       pushToTalkBuffer = '';
-      pushTalkBtn.textContent = '正在监听，松开发送';
-      pushTalkBtn.classList.remove('primary');
-      pushTalkBtn.classList.add('danger');
+      pushTalkBtn.innerHTML = '🔴 正在监听...松开发送';
+      pushTalkBtn.className = 'btn stop ptt-round';
       inputEl.value = '';
       setStatus('按住说话中，松开后会自动发送。');
+      await new Promise((r) => requestAnimationFrame(() => r()));
       await stopAgent();
       await startAsr();
     }
@@ -570,7 +895,9 @@
       pushToTalkActive = false;
       pushToTalkPendingSend = true;
       setStatus('正在结束监听并准备发送。');
-      await stopAsr();
+      pushTalkBtn.innerHTML = '⏳ 正在处理...准备发送';
+      await new Promise((r) => requestAnimationFrame(() => r()));
+      stopAsr();
     }
 
     function handleAsrEvent(payload) {
@@ -678,6 +1005,9 @@
         if (data.message) {
           appendOut(`${data.message}\n`);
         }
+        if (path === '/presentation/enter-defense-qa') {
+          setPresentationLocked(true);
+        }
         setConnState('完成', 'ok');
       } catch (err) {
         appendOut(`\n[error] ${String(err)}\n`);
@@ -689,26 +1019,61 @@
     sendBtn.addEventListener('click', () => sendChat());
     clearBtn.addEventListener('click', () => { outputEl.textContent = ''; });
     stopBtn.addEventListener('click', stopAgent);
-    autoListenBtn.addEventListener('click', startAsr);
-    stopListenBtn.addEventListener('click', stopAsr);
-    refreshDevicesBtn.addEventListener('click', loadDevices);
-    pushTalkBtn.addEventListener('mousedown', (e) => { e.preventDefault(); startPushToTalk(); });
-    pushTalkBtn.addEventListener('mouseup', (e) => { e.preventDefault(); releasePushToTalk(); });
-    pushTalkBtn.addEventListener('mouseleave', () => { releasePushToTalk(); });
-    pushTalkBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startPushToTalk(); }, { passive: false });
-    pushTalkBtn.addEventListener('touchend', (e) => { e.preventDefault(); releasePushToTalk(); }, { passive: false });
-    pushTalkBtn.addEventListener('touchcancel', (e) => { e.preventDefault(); releasePushToTalk(); }, { passive: false });
-    startDefenseBtn.addEventListener('click', () => callPresentationAction('/presentation/start', '开始答辩'));
-    resumeDefenseBtn.addEventListener('click', () => callPresentationAction('/presentation/resume', '继续答辩'));
-    finishBtn.addEventListener('click', () => callPresentationAction('/presentation/enter-defense-qa', '结束汇报进入答辩'));
+    if (autoListenToggle) {
+      autoListenToggle.addEventListener('change', async () => {
+        if (autoListenToggle.checked) {
+          await startAsr({ updateToggleOnFailure: true });
+        } else {
+          await stopAsr();
+        }
+      });
+    }
+    pushTalkBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      try { pushTalkBtn.setPointerCapture(e.pointerId); } catch { }
+      startPushToTalk();
+    });
+    pushTalkBtn.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      releasePushToTalk();
+    });
+    pushTalkBtn.addEventListener('pointercancel', (e) => {
+      e.preventDefault();
+      releasePushToTalk();
+    });
+    pushTalkBtn.addEventListener('pointerleave', () => {
+      releasePushToTalk();
+    });
+    startDefenseBtn.addEventListener('click', () => callPresentationAction('/presentation/start', '开始汇报'));
+    resumeDefenseBtn.addEventListener('click', () => callPresentationAction('/presentation/resume', '继续汇报'));
+    finishBtn.addEventListener('click', () => callPresentationAction('/presentation/enter-defense-qa', '进入答辩模式'));
 
     inputDeviceEl.addEventListener('change', async () => {
       if (!autoListeningEnabled) return;
       await startAsr();
     });
+    inputDeviceEl.addEventListener('focus', () => {
+      loadDevices();
+    });
 
     inputEl.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) sendChat();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.code !== 'Space') return;
+      if (document.activeElement === inputEl) return; // 输入框聚焦时不触发全局空格
+      e.preventDefault();
+      if (e.repeat || spacePressActive) return;
+      spacePressActive = true;
+      startPushToTalk();
+    });
+    document.addEventListener('keyup', (e) => {
+      if (e.code !== 'Space') return;
+      if (document.activeElement === inputEl) return;
+      e.preventDefault();
+      if (!spacePressActive) return;
+      spacePressActive = false;
+      releasePushToTalk();
     });
 
     setConnState('未连接', 'off');
@@ -717,6 +1082,139 @@
     resetPushToTalkButton();
     ensureAsrEvents();
     loadDevices();
+
+    (async () => {
+      try {
+        const resp = await fetch(`${API_BASE}/runtime/env/status`);
+        const data = await resp.json();
+        const needOpenAI = !data.has_openai_key;
+        const needMiniMax = !data.has_minimax_key;
+        if (!(needOpenAI || needMiniMax)) return;
+
+        // 生成弹窗逻辑保留
+        const overlay = document.createElement('div');
+        overlay.style.position = 'fixed';
+        overlay.style.inset = '0';
+        overlay.style.background = 'rgba(15, 23, 34, 0.55)';
+        overlay.style.backdropFilter = 'blur(4px)';
+        overlay.style.display = 'flex';
+        overlay.style.alignItems = 'center';
+        overlay.style.justifyContent = 'center';
+        overlay.style.zIndex = '9999';
+
+        const panel = document.createElement('div');
+        panel.style.width = 'min(860px, calc(100vw - 32px))';
+        panel.style.background = '#ffffff';
+        panel.style.border = '1px solid #e2e8f0';
+        panel.style.borderRadius = '16px';
+        panel.style.boxShadow = '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)';
+        panel.style.padding = '24px';
+
+        const title = document.createElement('h2');
+        title.textContent = '首次运行需要填写配置';
+        title.style.marginTop = '0';
+        const desc = document.createElement('p');
+        desc.textContent = '如果 .env 里已有值，这里会自动预填。保存后请重启主服务和 TTS 服务。';
+        desc.style.color = '#64748b';
+
+        const form = document.createElement('div');
+        form.style.display = 'grid';
+        form.style.gridTemplateColumns = '1fr 1fr';
+        form.style.gap = '16px';
+
+        const fieldMap = {};
+        function mk(label, id, placeholder, value = '') {
+          const wrap = document.createElement('div');
+          const lab = document.createElement('label');
+          lab.textContent = label;
+          lab.style.display = 'block';
+          lab.style.marginBottom = '6px';
+          lab.style.fontSize = '13px';
+          lab.style.fontWeight = '600';
+          lab.style.color = '#334155';
+
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.id = id;
+          inp.placeholder = placeholder || '';
+          inp.value = value || '';
+          inp.style.width = '100%';
+          inp.style.height = '42px';
+          inp.style.padding = '0 12px';
+          inp.style.border = '1px solid #cbd5e1';
+          inp.style.borderRadius = '8px';
+          inp.style.background = '#f8fafc';
+
+          wrap.appendChild(lab);
+          wrap.appendChild(inp);
+          fieldMap[id] = inp;
+          return wrap;
+        }
+
+        const fields = [
+          mk('OPENAI_API_KEY', 'OPENAI_API_KEY', '必填'),
+          mk('OPENAI_BASE_URL', 'OPENAI_BASE_URL', '例如：https://api.openai.com/v1'),
+          mk('OPENAI_MODEL', 'OPENAI_MODEL', '例如：gpt-4o'),
+          mk('OPENAI_TEMPERATURE', 'OPENAI_TEMPERATURE', '例如：0.7'),
+          mk('MINIMAX_API_KEY', 'MINIMAX_API_KEY', '必填'),
+          mk('MINIMAX_WS_URL', 'MINIMAX_WS_URL', '默认：wss://api.minimax.io/ws/v1/t2a_v2'),
+          mk('MINIMAX_MODEL', 'MINIMAX_MODEL', '默认：speech-2.8-turbo'),
+          mk('MINIMAX_VOICE_ID', 'MINIMAX_VOICE_ID', '默认：moss_audio_...'),
+          mk('MINIMAX_START_BUFFER_MS', 'MINIMAX_START_BUFFER_MS', '默认：120'),
+        ];
+        for (const f of fields) form.appendChild(f);
+
+        panel.appendChild(title);
+        panel.appendChild(desc);
+        panel.appendChild(form);
+        overlay.appendChild(panel);
+        document.body.appendChild(overlay);
+
+        try {
+          const vResp = await fetch(`${API_BASE}/runtime/env/values`);
+          const vData = await vResp.json();
+          const values = vData.values || {};
+          for (const k of Object.keys(values)) {
+            const item = values[k];
+            const el = fieldMap[k];
+            if (!el) continue;
+            const val = item && typeof item.value === 'string' ? item.value : '';
+            if (!val) continue;
+            el.value = val;
+            el.placeholder = '';
+            if (/_API_KEY$/.test(k)) {
+              el.dataset.masked = val;
+            }
+          }
+        } catch (err) {
+          console.warn('读取 .env 预填失败', err);
+        }
+
+        try {
+          const cResp = await fetch(`${API_BASE}/runtime/config`);
+          const cData = await cResp.json();
+          const map = {
+            OPENAI_BASE_URL: cData.openai_base_url,
+            OPENAI_MODEL: cData.openai_model,
+            MINIMAX_MODEL: cData.minimax_model,
+            MINIMAX_VOICE_ID: cData.minimax_voice_id,
+          };
+          for (const k of Object.keys(map)) {
+            const el = fieldMap[k];
+            if (!el) continue;
+            if (!el.value && typeof map[k] === 'string' && map[k]) {
+              el.value = map[k];
+              el.placeholder = '';
+            }
+          }
+        } catch (err) {
+          console.warn('读取运行配置预填失败', err);
+        }
+      } catch (e) {
+        console.error('配置弹窗逻辑异常', e);
+      }
+    })();
   </script>
 </body>
+
 </html>

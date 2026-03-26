@@ -387,7 +387,8 @@
                     if (msg.type === 'request_page_data') {
                         pendingReport = true;
                         if (loadedPage === current) {
-                            reportCurrentPageScript(true);
+                            loadedPage = null;
+                            frame.src = `pages/${current}.html?ts=${Date.now()}`;
                         }
                     }
                 } catch (e) {

@@ -16,7 +16,7 @@ except Exception:
     lc_set_debug = None
     lc_set_verbose = None
 
-load_project_env()
+load_project_env(override=True)
 
 
 class Settings(BaseModel):
@@ -44,7 +44,7 @@ class Settings(BaseModel):
     tts_start_grace_seconds: float = Field(default_factory=lambda: float(os.getenv("TTS_START_GRACE_SECONDS", "0.35")))
     minimax_api_key: str = Field(default_factory=lambda: os.getenv("MINIMAX_API_KEY", ""))
     minimax_ws_url: str = Field(default_factory=lambda: os.getenv("MINIMAX_WS_URL", "wss://api.minimax.io/ws/v1/t2a_v2"))
-    minimax_voice_id: str = Field(default_factory=lambda: os.getenv("MINIMAX_VOICE_ID", "moss_audio_4f61e79d-2519-11f1-9e80-a2d37c00126e"))
+    minimax_voice_id: str = Field(default_factory=lambda: os.getenv("MINIMAX_VOICE_ID", "Chinese (Mandarin)_Gentleman"))
     minimax_model: str = Field(default_factory=lambda: os.getenv("MINIMAX_MODEL", "speech-2.8-turbo"))
     minimax_start_buffer_ms: int = Field(default_factory=lambda: int(os.getenv("MINIMAX_START_BUFFER_MS", "120")))
 

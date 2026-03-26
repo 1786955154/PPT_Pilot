@@ -19,7 +19,7 @@ PPT Pilot 是一个面向答辩/汇报场景的本地编排器：它把幻灯片
 
 ```text
 app/                  FastAPI 主服务、Agent 编排、PPT/ASR/TTS 调度
-tts/                  MiniMax TTS 服务
+app/tts_server.py     MiniMax TTS 服务
 ASR/                  本地 ASR 调试脚本
 web/                  页面展示、控制面板、答辩页面
 skills/               提供给 deep agent 的技能目录
@@ -34,7 +34,7 @@ important_to_agent.md 给 Codex / Agent 看的项目摘要
 
 1. `app.main`
    负责主 API、Agent、ASR、PPT WebSocket、页面静态资源托管
-2. `tts.minimax_tts_server`
+2. `app.tts_server`
    负责与 MiniMax WebSocket TTS 通信并在本地播放音频
 
 浏览器端主要有两个入口：
@@ -112,7 +112,7 @@ PPT_WS_PORT=8765
 ### 5. 启动 TTS 服务
 
 ```powershell
-python -m uvicorn tts.minimax_tts_server:app --host 127.0.0.1 --port 15000
+python -m uvicorn app.tts_server:app --host 127.0.0.1 --port 15000
 ```
 
 ### 6. 启动主服务
@@ -164,7 +164,7 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 15005
 
 最推荐的方式就是本机双服务运行：
 
-- 一个终端跑 `tts.minimax_tts_server`
+- 一个终端跑 `app.tts_server`
 - 一个终端跑 `app.main`
 
 这样延迟最低，也最符合当前代码设计。

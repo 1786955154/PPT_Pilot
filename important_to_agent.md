@@ -18,7 +18,7 @@
 6. `app/agent_runtime.py`
 7. `app/asr_service.py`
 8. `app/tts_service.py`
-9. `tts/minimax_tts_server.py`
+9. `app/tts_server.py`
 10. `web/index.html`
 11. `web/agent_control.html`
 
@@ -138,7 +138,7 @@ Agent 的很多行为不是直接写在 prompt 里，而是通过这些 tool 落
 - `ToolRegistry` 中所有会切换 mode 的工具
 - `ppt_page_enter`
 - `/chat` 的 SSE 流处理
-- `tts/minimax_tts_server.py` 的 stop / preload / queue 逻辑
+- `app/tts_server.py` 的 stop / preload / queue 逻辑
 
 ## 如果用户让你“顺手优化”
 
