@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NAIDv2：去偏数据集</title>
+  <link rel="stylesheet" href="./shared.css" />
+  <style>
+    .dataset-figure {
+      margin-top: 18px;
+      flex: 1;
+      min-height: 0;
+      border-radius: 22px;
+      padding: 18px;
+      background: linear-gradient(180deg, rgba(217, 224, 232, 0.16), rgba(203, 213, 225, 0.10));
+      border: 1px solid rgba(183, 193, 205, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+
+    .dataset-figure img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      border-radius: 16px;
+      background: #e3e8ef;
+      padding: 10px;
+      box-sizing: border-box;
+    }
+  </style>
+</head>
+<body class="theme-linear">
+  <div class="card card--analysis">
+    <div class="tag">数据集构建</div>
+    <h1>NAIDv2：面向质量估计的去偏数据集</h1>
+    <p class="lead">面向评审偏差与评分不一致问题构建的大规模去偏论文质量数据集。</p>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat__k">来源</div>
+        <div class="stat__v">OpenReview</div>
+        <div class="stat__s">ICLR 2021–2025</div>
+      </div>
+      <div class="stat">
+        <div class="stat__k">规模</div>
+        <div class="stat__v">24,276</div>
+        <div class="stat__s">submissions</div>
+      </div>
+      <div class="stat">
+        <div class="stat__k">划分</div>
+        <div class="stat__v">时序划分</div>
+        <div class="stat__s">降低潜在信息泄漏风险（Test=2025）</div>
+      </div>
+    </div>
+
+    <div class="dataset-figure">
+      <img src="./figs/7-1.svg" alt="NAIDv2 数据集构建流程图" />
+    </div>
+
+
+  <textarea id="speaker-notes" style="display:none">介绍完RTS后，我们就可以开始构造训练数据集了。我们使用的是OpenReview上ICLR
+  2021到2025的评审数据，共包含两万多篇论文，不仅包含审稿分数和置信度，还保留了完整评审信息并对原始PDF进行了结构化解析；在数据处理上，先对标题和摘要做向量化并通过层次聚类得到语义上的隐式领域划分，使不同领域之间更加可比，然后将审稿分数与置信度联合建模得到RTS，作为更稳定的质量信号；同时在划分上采用严格的时间切分，仅使用2025作为测试集以避免未来信息泄漏，因此我们的数据集并不只是规模扩展，而是在数据层对领域偏差与评审噪声进行了系统性对齐，为后续去偏学习提供了更稳定的基础。</textarea>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>总结：NAIPv2 解决了什么</title>
+  <link rel="stylesheet" href="./shared.css" />
+  <style>
+    .slide-summary {
+      width: min(1200px, calc(100% - 56px));
+      height: 100%;
+      max-height: 680px;
+      box-sizing: border-box;
+      padding: clamp(24px, 2.8vw, 34px);
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .slide-summary h1 {
+      margin: 16px 0 10px;
+      font-size: clamp(30px, 4vw, 52px);
+      line-height: 1.08;
+      color: #ffffff;
+    }
+
+    .slide-summary .lead {
+      margin: 0;
+      max-width: 980px;
+      font-size: clamp(14px, 1.08vw, 17px);
+      line-height: 1.52;
+      color: rgba(248, 250, 252, 0.82);
+    }
+
+    .summary-grid {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .solve-card {
+      min-width: 0;
+      min-height: 0;
+      border-radius: 22px;
+      padding: 18px 18px 16px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.03));
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+    }
+
+    .solve-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(148, 163, 184, 0.24);
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .solve-index {
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 800;
+      color: #dbeafe;
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.28);
+    }
+
+    .solve-title {
+      margin: 2px 0 0;
+      font-size: 22px;
+      line-height: 1.25;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .solve-desc {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.62;
+      color: rgba(226, 232, 240, 0.80);
+    }
+
+    .solve-foot {
+      margin-top: auto;
+      padding-top: 8px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: rgba(191, 219, 254, 0.86);
+    }
+
+    .final-bar {
+      margin-top: 14px;
+      border-radius: 18px;
+      padding: 12px 16px;
+      background: rgba(2, 6, 23, 0.52);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 15px;
+      line-height: 1.6;
+      color: rgba(226, 232, 240, 0.86);
+    }
+
+    .final-bar strong {
+      color: #ffffff;
+    }
+
+    @media (max-width: 1020px) {
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body class="theme-linear">
+  <div class="slide-summary">
+    <div class="tag">最终总结</div>
+    <h1>NAIPv2 解决了什么</h1>
+
+    <div class="summary-grid">
+      <section class="solve-card">
+        <div class="solve-index">1</div>
+        <h2 class="solve-title">解决了评分尺度不一致</h2>
+        <p class="solve-desc">在同一 domain-year group 内做 pairwise learning，避免不同领域、不同年份评审分数分布不一致带来的偏差。</p>
+        <div class="solve-foot">核心动作：先限制可比空间，再学习相对质量。</div>
+      </section>
+
+      <section class="solve-card">
+        <div class="solve-index">2</div>
+        <h2 class="solve-title">解决了 confidence 被忽略</h2>
+        <p class="solve-desc">提出 RTS，把 review score 和 reviewer confidence 一起建模成概率信号，从而减少低置信度评审带来的噪声干扰。</p>
+        <div class="solve-foot">核心动作：把“分数”变成带不确定性的监督信号。</div>
+      </section>
+
+      <section class="solve-card">
+        <div class="solve-index">3</div>
+        <h2 class="solve-title">解决了性能与效率难兼得</h2>
+        <p class="solve-desc">训练阶段采用 pairwise supervision，推理阶段退化为 pointwise scoring，在保持 SOTA 表现的同时保留线性复杂度推理。</p>
+        <div class="solve-foot">核心动作：训练时借 pairwise 去偏，部署时仍按单篇打分。</div>
+      </section>
+
+      <section class="solve-card">
+        <div class="solve-index">4</div>
+        <h2 class="solve-title">解决了缺少大规模去偏数据</h2>
+        <p class="solve-desc">构建 NAIDv2，包含 24,276 篇 ICLR 投稿及结构化内容，为自动论文质量估计提供可训练、可评测的大规模数据基础。</p>
+        <div class="solve-foot">核心动作：把方法、信号和数据基础一起补齐。</div>
+      </section>
+    </div>
+
+    <div class="final-bar"><strong>一句话总结：</strong>NAIPv2 不是只把模型做得更强，而是把监督信号、训练方式、推理复杂度和数据基础一起重新组织了一遍。</div>
+  </div>
+
+  <textarea id="speaker-notes" style="display:none">最后，我总结下这篇工作到底解决了什么。第一，文章通过在同一 domain-year group 内做 pairwise learning，解决了不同领域和年份之间评分尺度不一致的问题。第二，文章提出 RTS，把 review score 和 confidence 一起建模，解决了 reviewer confidence 被系统性忽略的问题。第三，NAIP v2 在训练时使用 pairwise supervision，但推理时仍然保持 pointwise scoring，因此同时兼顾了高性能和高效率。第四，我们提供了一个大规模、可训练、可评测的去偏数据基础。我们认为我们的工作也不仅仅局限于给一批文章排序，也可能作为强化学习中的奖励函数、计量分析中的统计工具服务于更广阔的应用场景中。那我的汇报就到这里。</textarea>
+</body>
+</html>

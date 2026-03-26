@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>感谢聆听</title>
+  <link rel="stylesheet" href="./shared.css" />
+  <style>
+    body.theme-linear {
+      background:
+        radial-gradient(700px 420px at 18% 20%, rgba(59, 130, 246, 0.20), transparent 60%),
+        radial-gradient(820px 460px at 82% 78%, rgba(16, 185, 129, 0.16), transparent 58%),
+        radial-gradient(540px 320px at 52% 46%, rgba(251, 191, 36, 0.10), transparent 62%),
+        linear-gradient(135deg, #0b1220, #162033 48%, #0f172a);
+    }
+
+    .slide-thanks {
+      position: relative;
+      width: min(1200px, calc(100% - 56px));
+      height: min(680px, calc(100% - 56px));
+      border-radius: 28px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03)),
+        radial-gradient(circle at 24% 28%, rgba(96, 165, 250, 0.10), transparent 34%),
+        radial-gradient(circle at 76% 72%, rgba(52, 211, 153, 0.08), transparent 36%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(12px);
+      --mx: 50%;
+      --my: 50%;
+      --rx: 0deg;
+      --ry: 0deg;
+      --shift-x: 0px;
+      --shift-y: 0px;
+    }
+
+    .slide-thanks::before,
+    .slide-thanks::after {
+      content: "";
+      position: absolute;
+      border-radius: 999px;
+      filter: blur(8px);
+      opacity: 0.85;
+      pointer-events: none;
+      animation: floatGlow 8s ease-in-out infinite;
+    }
+
+    .slide-thanks::before {
+      width: 280px;
+      height: 280px;
+      top: 70px;
+      left: 90px;
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.26), rgba(59, 130, 246, 0));
+      transform: translate3d(calc(var(--shift-x) * -0.35), calc(var(--shift-y) * -0.35), 0);
+    }
+
+    .slide-thanks::after {
+      width: 320px;
+      height: 320px;
+      right: 70px;
+      bottom: 60px;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.22), rgba(16, 185, 129, 0));
+      animation-delay: -3s;
+      transform: translate3d(calc(var(--shift-x) * 0.28), calc(var(--shift-y) * 0.28), 0);
+    }
+
+    .grid-lines {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(circle at center, black 42%, transparent 92%);
+      opacity: 0.55;
+      pointer-events: none;
+      transform: translate3d(calc(var(--shift-x) * 0.08), calc(var(--shift-y) * 0.08), 0);
+    }
+
+    .mouse-glow {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(260px 260px at var(--mx) var(--my), rgba(255, 255, 255, 0.12), transparent 70%),
+        radial-gradient(180px 180px at var(--mx) var(--my), rgba(96, 165, 250, 0.14), transparent 72%);
+      opacity: 0.95;
+    }
+
+    .orbit {
+      position: absolute;
+      inset: 50%;
+      width: 540px;
+      height: 540px;
+      margin-left: -270px;
+      margin-top: -270px;
+      border-radius: 50%;
+      border: 1px solid rgba(148, 163, 184, 0.10);
+      pointer-events: none;
+      animation: spin 18s linear infinite;
+      transform: rotate(0deg) translate3d(calc(var(--shift-x) * 0.12), calc(var(--shift-y) * 0.12), 0);
+    }
+
+    .orbit::before,
+    .orbit::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.75);
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.35);
+    }
+
+    .orbit::before {
+      width: 8px;
+      height: 8px;
+      top: 26px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .orbit::after {
+      width: 10px;
+      height: 10px;
+      bottom: 34px;
+      left: 18%;
+    }
+
+    .thanks-core {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 0 40px;
+      animation: fadeUp 900ms ease;
+      transform: translate3d(calc(var(--shift-x) * -0.08), calc(var(--shift-y) * -0.08), 0);
+    }
+
+    .thanks-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(96, 165, 250, 0.30);
+      color: #bfdbfe;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .thanks-title {
+      margin: 26px 0 12px;
+      font-size: clamp(56px, 7vw, 92px);
+      line-height: 1.04;
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 10px 40px rgba(59, 130, 246, 0.20);
+      transition: transform 120ms ease, text-shadow 120ms ease;
+    }
+
+    .thanks-subtitle {
+      margin: 0;
+      font-size: clamp(18px, 1.8vw, 24px);
+      line-height: 1.5;
+      color: rgba(226, 232, 240, 0.86);
+    }
+
+    .thanks-qna {
+      margin-top: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 150px;
+      padding: 12px 18px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.62);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .sparkle {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.55);
+      animation: twinkle 3.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .sparkle.s1 { top: 18%; left: 22%; animation-delay: -0.5s; }
+    .sparkle.s2 { top: 28%; right: 18%; animation-delay: -1.6s; }
+    .sparkle.s3 { bottom: 24%; left: 20%; animation-delay: -2.2s; }
+    .sparkle.s4 { bottom: 18%; right: 24%; animation-delay: -0.9s; }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes floatGlow {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(0, -12px, 0) scale(1.04); }
+    }
+
+    @keyframes spin {
+      from { rotate: 0deg; }
+      to { rotate: 360deg; }
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.35; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.3); }
+    }
+  </style>
+</head>
+<body class="theme-linear">
+  <div class="slide-thanks">
+    <div class="grid-lines"></div>
+    <div class="mouse-glow"></div>
+    <div class="orbit"></div>
+    <span class="sparkle s1"></span>
+    <span class="sparkle s2"></span>
+    <span class="sparkle s3"></span>
+    <span class="sparkle s4"></span>
+
+    <div class="thanks-core">
+      <div class="thanks-kicker">汇报人： 赵鹏海</div>
+      <h1 class="thanks-title">感谢聆听</h1>
+      <p class="thanks-subtitle">Thank you for your attention.</p>
+      <div class="thanks-qna">Q&amp;A</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const slide = document.querySelector('.slide-thanks');
+      const title = document.querySelector('.thanks-title');
+      if (!slide || !title) return;
+
+      function reset() {
+        slide.style.setProperty('--mx', '50%');
+        slide.style.setProperty('--my', '50%');
+        slide.style.setProperty('--shift-x', '0px');
+        slide.style.setProperty('--shift-y', '0px');
+        title.style.transform = 'translate3d(0,0,0) scale(1)';
+        title.style.textShadow = '0 10px 40px rgba(59, 130, 246, 0.20)';
+      }
+
+      slide.addEventListener('mousemove', (event) => {
+        const rect = slide.getBoundingClientRect();
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+        const px = x / rect.width;
+        const py = y / rect.height;
+        const dx = (px - 0.5) * 2;
+        const dy = (py - 0.5) * 2;
+
+        slide.style.setProperty('--mx', `${px * 100}%`);
+        slide.style.setProperty('--my', `${py * 100}%`);
+        slide.style.setProperty('--shift-x', `${dx * 18}px`);
+        slide.style.setProperty('--shift-y', `${dy * 18}px`);
+
+        title.style.transform = `translate3d(${dx * 10}px, ${dy * 10}px, 0) scale(${1 + Math.abs(dx) * 0.015})`;
+        title.style.textShadow = `${dx * 10}px ${12 + dy * 8}px 42px rgba(59, 130, 246, 0.24)`;
+      });
+
+      slide.addEventListener('mouseleave', reset);
+      reset();
+    })();
+  </script>
+
+  <textarea id="speaker-notes" style="display:none">感谢各位老师和同学的聆听，欢迎大家批评指正，大家有什么问题么？</textarea>
+</body>
+</html>

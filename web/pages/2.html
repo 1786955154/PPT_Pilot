@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>为什么需要自动化论文质量估计？</title>
+  <link rel="stylesheet" href="./shared.css" />
+</head>
+
+<body class="theme-linear">
+  <div class="card">
+    <div class="tag">研究背景与问题提出</div>
+
+    <h1>为什么需要自动化论文质量估计？</h1>
+
+    <p class="lead">
+      作为文献情报体系的重要组成部分，用于缓解信息熵持续增长带来的认知负担。
+    </p>
+
+    <div class="grid cols-3">
+      <div class="item">
+        <div class="icon">📚</div>
+        <h3>论文增长太快</h3>
+        <p>论文发表数量持续增长，无论是研究人员还是自动科研系统，都越来越难以高效完成质量筛选。</p>
+      </div>
+
+      <div class="item">
+        <div class="icon">⏳</div>
+        <h3>引用滞后效应</h3>
+        <p>引用通常要经过较长时间才逐步累积，因此对新发表论文而言，很难依赖引用次数进行及时评价。</p>
+      </div>
+
+      <div class="item">
+        <div class="icon">⚖️</div>
+        <h3>影响力不等同于质量</h3>
+        <p>NeurIPS董事会成员Cortes统计发现，审稿分数与论文未来影响力之间并不存在稳定的统计相关性。</p>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <strong>因此，核心挑战是：</strong>
+      在缺乏稳定、即时且统一标签的条件下，学习一个既能反映论文内在质量、又能支持大规模部署的评估模型。
+    </div>
+  </div>
+
+  <textarea id="speaker-notes" style="display:none">
+  我们这项工作其实是延续自前一版 NAIP v1的，在 v1 里我们就已经观察到一个很现实的问题：AI 论文的增长速度非常快，无论是人还是自动科研系统，想要高效获取有价值的信息其实变得越来越困难。同时像引用次数这样的指标本身具有明显的滞后性，对于新发表论文几乎无法提供及时反馈。此外，已有研究也发现，人类专家给出的审稿分数与论文未来影响力之间并不存在稳定的统计相关性。所以我们真正要解决的问题，并不是让模型去机械地预测一个分数，而是在缺乏稳定、即时且统一标签的前提下，构建一个可信的论文质量估计框架，这也自然引出了后面的设计动机：为什么不能直接回归代表质量的审稿分数。
+  </textarea>
+</body>
+
+</html>

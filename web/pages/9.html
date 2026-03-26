@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>主结果：NAIPv2 同时兼顾性能与效率</title>
+  <link rel="stylesheet" href="./shared.css" />
+  <style>
+    .results-table {
+      table-layout: fixed;
+    }
+
+    .results-table th:first-child,
+    .results-table td:first-child {
+      width: 74px;
+    }
+
+    .results-table th:nth-child(2),
+    .results-table td:nth-child(2) {
+      width: 250px;
+    }
+
+    .results-table td.group {
+      font-weight: 700;
+      color: #ffffff;
+      vertical-align: middle;
+      text-align: center;
+      border-right: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .results-table tr {
+      transition: background 160ms ease, transform 160ms ease;
+    }
+
+    .results-table tbody tr:hover td {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .results-table tr.group-bounds td.group { background: rgba(148, 163, 184, 0.14); }
+    .results-table tr.group-api td.group { background: rgba(59, 130, 246, 0.16); }
+    .results-table tr.group-auto td.group { background: rgba(251, 191, 36, 0.14); }
+    .results-table tr.group-reg td.group { background: rgba(52, 211, 153, 0.14); }
+
+    .results-table tr.group-bounds:hover td { background: rgba(148, 163, 184, 0.08); }
+    .results-table tr.group-api:hover td { background: rgba(59, 130, 246, 0.08); }
+    .results-table tr.group-auto:hover td { background: rgba(251, 191, 36, 0.08); }
+    .results-table tr.group-reg:hover td { background: rgba(52, 211, 153, 0.08); }
+
+    .results-table tr.group-reg.row--highlight td {
+      background: rgba(52, 211, 153, 0.12);
+    }
+
+    .results-table tr.group-bounds td.num {
+      color: rgba(226, 232, 240, 0.88) !important;
+      font-weight: 600 !important;
+    }
+
+    .results-table.table--compact th,
+    .results-table.table--compact td {
+      padding: 6px 10px;
+      font-size: 11px;
+      line-height: 1.25;
+    }
+
+    .results-table td:nth-child(n+3),
+    .results-table th:nth-child(n+3) {
+      text-align: center;
+      width: 86px;
+    }
+
+    .results-table td.num {
+      text-align: center;
+    }
+
+    .results-table td:nth-child(2) {
+      word-break: break-word;
+    }
+
+  </style>
+</head>
+<body class="theme-linear">
+  <div class="card card--analysis">
+    <div class="tag">实验结果</div>
+    <h2>主结果：NAIPv2 同时兼顾性能与效率</h2>
+
+    <div class="figure" style="margin-top: 18px;">
+
+      <table class="table table--compact results-table" aria-label="表 1 主结果对比表">
+        <thead>
+          <tr>
+            <th>类别</th>
+            <th>方法</th>
+            <th>准确率 Acc ↑</th>
+            <th>F1 ↑</th>
+            <th>AUC ↑</th>
+            <th>NDCG ↑</th>
+            <th>Spearman ρ ↑</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="row--sep">
+            <td colspan="7">上下界</td>
+          </tr>
+          <tr class="group-bounds">
+            <td class="group" rowspan="2">上下界</td>
+            <td>下界（随机）</td>
+            <td class="num">0.514</td>
+            <td class="num">0.410</td>
+            <td class="num">0.527</td>
+            <td class="num">0.525</td>
+            <td class="num">0.002</td>
+          </tr>
+          <tr class="group-bounds">
+            <td>上界（信息泄漏）</td>
+            <td class="num">0.819</td>
+            <td class="num">0.757</td>
+            <td class="num">0.894</td>
+            <td class="num">0.995</td>
+            <td class="num">0.984</td>
+          </tr>
+
+          <tr class="row--sep">
+            <td colspan="7">API 方法</td>
+          </tr>
+          <tr class="group-api">
+            <td class="group" rowspan="4">API</td>
+            <td>API-pointwise (ChatGPT)</td>
+            <td class="num">0.644</td>
+            <td class="num">0.427</td>
+            <td class="num">0.654</td>
+            <td class="num">0.702</td>
+            <td class="num">0.315</td>
+          </tr>
+          <tr class="group-api">
+            <td>API-pairwise (ChatGPT)</td>
+            <td class="num">0.658</td>
+            <td class="num">0.448</td>
+            <td class="num">0.655</td>
+            <td class="num">0.686</td>
+            <td class="num">0.297</td>
+          </tr>
+          <tr class="group-api">
+            <td>AgentReview (Gemini)</td>
+            <td class="num">0.424</td>
+            <td class="num">0.424</td>
+            <td class="muted">-</td>
+            <td class="muted">-</td>
+            <td class="num">0.097</td>
+          </tr>
+          <tr class="group-api">
+            <td>AI Scientist (Gemini)</td>
+            <td class="num">0.614</td>
+            <td class="num">0.481</td>
+            <td class="muted">-</td>
+            <td class="muted">-</td>
+            <td class="num">0.120</td>
+          </tr>
+
+          <tr class="row--sep">
+            <td colspan="7">自回归方法</td>
+          </tr>
+          <tr class="group-auto">
+            <td class="group" rowspan="4">自回归</td>
+            <td>SEA-EA (7B)</td>
+            <td class="num">0.582</td>
+            <td class="num">0.563</td>
+            <td class="muted">-</td>
+            <td class="muted">-</td>
+            <td class="muted">-</td>
+          </tr>
+          <tr class="group-auto">
+            <td>CycleReviewer (8B)</td>
+            <td class="num">0.678</td>
+            <td class="num">0.559</td>
+            <td class="muted">-</td>
+            <td class="muted">-</td>
+            <td class="num">0.279</td>
+          </tr>
+          <tr class="group-auto">
+            <td>CycleReviewer (70B)</td>
+            <td class="num">0.678</td>
+            <td class="num">0.574</td>
+            <td class="muted">-</td>
+            <td class="muted">-</td>
+            <td class="num">0.267</td>
+          </tr>
+          <tr class="group-auto">
+            <td>DeepReview (14B)</td>
+            <td class="num">0.689</td>
+            <td class="num">0.623</td>
+            <td class="muted">-</td>
+            <td class="muted">-</td>
+            <td class="num">0.405</td>
+          </tr>
+
+          <tr class="row--sep">
+            <td colspan="7">回归式方法</td>
+          </tr>
+          <tr class="group-reg">
+            <td class="group" rowspan="2">回归</td>
+            <td>NAIPv1 (8B)</td>
+            <td class="num">0.545</td>
+            <td class="num">0.472</td>
+            <td class="num">0.605</td>
+            <td class="num">0.629</td>
+            <td class="num">0.183</td>
+          </tr>
+          <tr class="group-reg row--highlight">
+            <td><strong>NAIPv2</strong> (ours, 8B)</td>
+            <td class="num"><strong>0.706</strong></td>
+            <td class="num">0.609</td>
+            <td class="num"><strong>0.782</strong></td>
+            <td class="num"><strong>0.771</strong></td>
+            <td class="num"><strong>0.432</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+
+  </div>
+
+  <textarea id="speaker-notes" style="display:none">这是我们论文的性能主表，NAIP v2 在保持 pointwise 线性推理成本的前提下，把性能拉到了接近甚至达到强 autoregressive 方法的水平。 核心指标Acc达到 0.706、F1达到0.609、Spearman系数达到 0.432 。我们的方法对比 仅使用API的 方法明显更强，对比 NAIPv1 提升也非常显著。更关键的是，和 DeepReviewer 这类强 autoregressive 方法相比，NAIPv2 的性能接近甚至在部分指标上更优，但部署速度快很多。因为我们自己实测，同样的机器， DeepReviewer 的单篇推理可能接近 3 分钟，而 NAIPv1 能做到每秒约 10 个预测。不过这里我也想强调一下，我们并不认为我们和自回归方法之间是竞争关系，更像是一种互利共生的关系。</textarea>
+  <script>
+    (function () {
+      const table = document.querySelector('.results-table');
+      if (!table) return;
+
+      const rows = Array.from(table.querySelectorAll('tbody tr')).filter(
+        (row) => !row.classList.contains('row--sep')
+      );
+      const statRows = rows.filter((row) => !row.classList.contains('group-bounds'));
+
+      function colorFor(value, min, max) {
+        if (!Number.isFinite(value) || !Number.isFinite(min) || !Number.isFinite(max)) return '';
+        const t = max === min ? 1 : (value - min) / (max - min);
+        const hue = 0 + t * 120;
+        const sat = 78;
+        const light = 72 - t * 18;
+        return `hsl(${hue.toFixed(1)} ${sat}% ${light.toFixed(1)}%)`;
+      }
+
+      function metricCellsOf(row) {
+        return Array.from(row.cells).slice(-5);
+      }
+
+      [0, 1, 2, 3, 4].forEach((metricIndex) => {
+        const cells = rows
+          .map((row) => metricCellsOf(row)[metricIndex])
+          .filter((cell) => cell && !cell.classList.contains('muted'));
+
+        const statCells = statRows
+          .map((row) => metricCellsOf(row)[metricIndex])
+          .filter((cell) => cell && !cell.classList.contains('muted'));
+
+        const values = statCells
+          .map((cell) => Number(cell.textContent.trim()))
+          .filter((value) => Number.isFinite(value));
+
+        const min = Math.min(...values);
+        const max = Math.max(...values);
+
+        cells.forEach((cell) => {
+          const value = Number(cell.textContent.trim());
+          if (!Number.isFinite(value)) return;
+          cell.style.color = colorFor(value, min, max);
+          cell.style.fontWeight = value === max ? '700' : '600';
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

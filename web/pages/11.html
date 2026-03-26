@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>聚类与分组分析</title>
+  <link rel="stylesheet" href="./shared.css" />
+  <style>
+    .slide-grouping {
+      width: min(1200px, calc(100% - 56px));
+      height: 100%;
+      max-height: 680px;
+      box-sizing: border-box;
+      padding: clamp(22px, 2.8vw, 34px);
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .slide-grouping h1 {
+      margin: 14px 0 8px;
+      font-size: clamp(30px, 4vw, 52px);
+      line-height: 1.08;
+      color: #ffffff;
+    }
+
+    .slide-grouping .lead {
+      margin: 0;
+      max-width: 960px;
+      font-size: clamp(14px, 1.12vw, 17px);
+      line-height: 1.5;
+      color: rgba(248, 250, 252, 0.82);
+    }
+
+    .study-grid {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 0.92fr 0.92fr 1.16fr;
+      gap: 14px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .study-card {
+      min-width: 0;
+      min-height: 0;
+      border-radius: 22px;
+      padding: 14px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.03));
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+      transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+    }
+
+    .study-card--compact {
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .study-card__center {
+      min-height: 0;
+      display: flex;
+      align-items: center;
+    }
+
+    .study-card:hover,
+    .granularity-card:hover,
+    .takeaway-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(148, 163, 184, 0.24);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .study-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .study-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .study-note {
+      font-size: 12px;
+      color: rgba(226, 232, 240, 0.66);
+    }
+
+    .study-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      overflow: hidden;
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(2, 6, 23, 0.45);
+      table-layout: fixed;
+    }
+
+    .study-card--compact .study-table {
+      width: 100%;
+      align-self: center;
+    }
+
+    .study-table th,
+    .study-table td {
+      padding: 9px 10px;
+      text-align: center;
+      font-size: 12px;
+      color: rgba(226, 232, 240, 0.88);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      transition: background 160ms ease;
+    }
+
+    .study-table th {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(191, 219, 254, 0.92);
+      background: rgba(15, 23, 42, 0.55);
+    }
+
+    .study-table th:first-child,
+    .study-table td:first-child {
+      width: 42%;
+      text-align: left;
+      font-weight: 700;
+    }
+
+    .study-table--compact th:first-child,
+    .study-table--compact td:first-child {
+      width: 34%;
+    }
+
+    .study-table td.num {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .study-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .study-table tbody tr:hover td {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .study-table .row-best td {
+      background: rgba(52, 211, 153, 0.08);
+      font-weight: 700;
+    }
+
+    .bottom-grid {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 14px;
+    }
+
+    .granularity-card,
+    .takeaway-card {
+      border-radius: 20px;
+      padding: 14px 16px 12px;
+      background: rgba(2, 6, 23, 0.46);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+    }
+
+    .bottom-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .bottom-desc {
+      margin-top: 6px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: rgba(226, 232, 240, 0.74);
+    }
+
+    .granularity-bar {
+      margin-top: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(251, 191, 36, 0.28), rgba(52, 211, 153, 0.28), rgba(59, 130, 246, 0.28));
+      position: relative;
+      overflow: hidden;
+    }
+
+    .granularity-bar::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid rgba(52, 211, 153, 0.72);
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 0 6px rgba(52, 211, 153, 0.12);
+    }
+
+    .granularity-scale {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: rgba(226, 232, 240, 0.58);
+    }
+
+    @media (max-width: 1020px) {
+      .study-grid,
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body class="theme-linear">
+  <div class="slide-grouping">
+    <div class="tag">实验结果</div>
+    <h1>聚类与分组分析</h1>
+    <p class="lead">Embedding 负责把文本映射到语义空间，Clustering 负责在空间中发现结构，Grouping 负责把结构切成可比较的 Pair。</p>
+
+    <div class="study-grid">
+      <section class="study-card study-card--compact">
+        <div class="study-head">
+          <div class="study-title">Embedding</div>
+          <div class="study-note">向量质量决定上限</div>
+        </div>
+        <div class="study-card__center">
+          <table class="study-table study-table--compact" aria-label="Embedding models">
+            <thead>
+              <tr>
+                <th>Emb.</th>
+                <th>AUC</th>
+                <th>NDCG</th>
+                <th>Spearman</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>BGE-M3</td>
+                <td class="num">0.774</td>
+                <td class="num">0.769</td>
+                <td class="num">0.417</td>
+              </tr>
+              <tr class="row-best">
+                <td>Qwen3-emb</td>
+                <td class="num">0.782</td>
+                <td class="num">0.771</td>
+                <td class="num">0.432</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="study-card study-card--compact">
+        <div class="study-head">
+          <div class="study-title">Clustering</div>
+          <div class="study-note">层次聚类更稳</div>
+        </div>
+        <div class="study-card__center">
+          <table class="study-table study-table--compact" aria-label="Clustering methods">
+            <thead>
+              <tr>
+                <th>Clust.</th>
+                <th>AUC</th>
+                <th>NDCG</th>
+                <th>Spearman</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>HDBSCAN</td>
+                <td class="num">0.765</td>
+                <td class="num">0.803</td>
+                <td class="num">0.422</td>
+              </tr>
+              <tr class="row-best">
+                <td>Hierarchical Clustering</td>
+                <td class="num">0.782</td>
+                <td class="num">0.771</td>
+                <td class="num">0.432</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="study-card study-card--compact">
+        <div class="study-head">
+          <div class="study-title">Grouping Strategy</div>
+          <div class="study-note">时间 + 层次聚类最优</div>
+        </div>
+        <div class="study-card__center">
+          <table class="study-table study-table--compact" aria-label="Grouping strategies">
+            <thead>
+              <tr>
+                <th>Group By</th>
+                <th>AUC</th>
+                <th>P. Acc</th>
+                <th>Spearman</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>None</td>
+                <td class="num">0.739</td>
+                <td class="num">0.630</td>
+                <td class="num">0.400</td>
+              </tr>
+              <tr>
+                <td>Pub. Time</td>
+                <td class="num">0.736</td>
+                <td class="num">0.638</td>
+                <td class="num">0.392</td>
+              </tr>
+              <tr>
+                <td>Keyword</td>
+                <td class="num">0.556</td>
+                <td class="num">0.620</td>
+                <td class="num">0.007</td>
+              </tr>
+              <tr>
+                <td>Hier. Cluster</td>
+                <td class="num">0.753</td>
+                <td class="num">0.639</td>
+                <td class="num">0.401</td>
+              </tr>
+              <tr class="row-best">
+                <td>Time + Hier.</td>
+                <td class="num">0.782</td>
+                <td class="num">0.649</td>
+                <td class="num">0.432</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <div class="bottom-grid">
+      <div class="granularity-card">
+        <div class="bottom-title">粒度控制</div>
+        <div class="bottom-desc">聚类中的最大距离如果设置过小会让分组过细，造成 pair 稀疏等问题；过大又会让分组过粗，导致噪声增大。最优点出现在中间区域，论文里的最佳设置是 max distance = 1.0。
+        </div>
+        <div class="granularity-bar"></div>
+        <div class="granularity-scale">
+          <span>过细</span>
+          <span>最优: 1.0</span>
+          <span>过粗</span>
+        </div>
+      </div>
+
+      <div class="takeaway-card">
+        <div class="bottom-title">Conclusion</div>
+        <div class="bottom-desc">实验结果表明，表示学习、结构建模与分组策略三者对性能具有协同影响。其中，高质量 embedding
+        决定了语义空间的判别上限，层次聚类能够提供更稳定的结构划分，而结合时间信息的分组策略进一步约束了可比性，从而在各项指标上取得最优表现。此外，聚类粒度对结果具有显著影响，过细或过粗均会引入偏差，在适中区间（max distance =
+        1.0）能够实现性能与稳定性的平衡。</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tables = Array.from(document.querySelectorAll('.study-table'));
+      if (!tables.length) return;
+
+      function colorFor(value, min, max) {
+        const t = max === min ? 1 : (value - min) / (max - min);
+        const hue = t * 120;
+        const sat = 78;
+        const light = 72 - t * 18;
+        return `hsl(${hue.toFixed(1)} ${sat}% ${light.toFixed(1)}%)`;
+      }
+
+      tables.forEach((table) => {
+        const rows = Array.from(table.querySelectorAll('tbody tr'));
+        const metricIndexes = Array.from(table.querySelectorAll('thead th'))
+          .map((_, idx) => idx)
+          .filter((idx) => idx > 0);
+
+        metricIndexes.forEach((idx) => {
+          const cells = rows.map((row) => row.cells[idx]).filter(Boolean);
+          const values = cells.map((cell) => Number(cell.textContent.trim())).filter(Number.isFinite);
+          if (!values.length) return;
+
+          const min = Math.min(...values);
+          const max = Math.max(...values);
+
+          cells.forEach((cell) => {
+            const value = Number(cell.textContent.trim());
+            if (!Number.isFinite(value)) return;
+            cell.style.color = colorFor(value, min, max);
+            cell.style.fontWeight = value === max ? '800' : '700';
+          });
+        });
+      });
+    })();
+  </script>
+
+  <textarea id="speaker-notes" style="display:none">这一页我们讲一下构造数据时聚类和分组策略。核心逻辑其实很简单：embedding 先定义语义空间，clustering 再定义结构，grouping 决定哪些 pair 真正可比。实验上，千文Embedding 比 BGE M3 Embedding更好，说明向量质量会直接影响后续分组的上限；在聚类方法上，层次聚类整体更优，更适合做 pairwise grouping 的基础结构；而在分组策略上，时间加层次聚类的组合效果最好。另外，我们注意到，聚类算法中的max distance 过小会让分组过细，导致结果变差，过大又会让分组过粗，同样也会导致性能降低。中间区域最稳，论文里的最佳设置是 1.0。</textarea>
+</body>
+</html>

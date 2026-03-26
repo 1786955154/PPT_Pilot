@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>为什么要做聚类？</title>
+  <link rel="stylesheet" href="./shared.css" />
+</head>
+<body class="theme-linear">
+  <div class="card card--analysis">
+    <div class="tag">Domain 去偏</div>
+    <h1>为什么不能直接按关键词分组？</h1>
+    <p class="lead">Pairwise 只能在“可比”的子空间里做。关键词分组太脆弱，所以用 embedding + clustering 构建 latent domains。</p>
+
+    <div class="two-col">
+      <div class="figure">
+        <div class="figure__title">
+          <span class="pill">问题</span>
+          <span>关键词分组的三类失败方式</span>
+        </div>
+        <div class="grid">
+          <div class="box">
+            <div class="k">尺度不一致</div>
+            <div>不同领域评分分布不同，pairwise 不能乱比。</div>
+          </div>
+          <div class="box">
+            <div class="k">太稀疏</div>
+            <div>关键词粒度不受控，长尾很多，组内样本不够。</div>
+          </div>
+          <div class="box">
+            <div class="k">边界漂移</div>
+            <div>同一关键词在不同年份含义变化，domain boundary 不稳定。</div>
+          </div>
+          <div class="box">
+            <div class="k">太脆弱</div>
+            <div>title/abstract 写法差异会导致误分组，鲁棒性差。</div>
+          </div>
+        </div>
+        <p class="figure__desc">结论：关键词不是一个可控、稳定的 domain 定义方式，无法保证“组内可比”。</p>
+      </div>
+
+      <div class="figure">
+        <div class="figure__title">
+          <span class="pill">方案</span>
+          <span>embedding → clustering → latent domains</span>
+        </div>
+        <svg viewBox="0 0 640 240" role="img" aria-label="embedding 到聚类再到去偏学习的流程图" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="c1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="rgba(96,165,250,0.30)"/>
+              <stop offset="1" stop-color="rgba(96,165,250,0.08)"/>
+            </linearGradient>
+            <linearGradient id="c2" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="rgba(52,211,153,0.30)"/>
+              <stop offset="1" stop-color="rgba(52,211,153,0.08)"/>
+            </linearGradient>
+            <linearGradient id="c3" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="rgba(251,191,36,0.28)"/>
+              <stop offset="1" stop-color="rgba(251,191,36,0.08)"/>
+            </linearGradient>
+          </defs>
+
+          <rect x="32" y="24" width="576" height="176" rx="14" fill="rgba(2,6,23,0.55)" stroke="rgba(148,163,184,0.18)"/>
+
+          <rect x="64" y="64" width="160" height="100" rx="16" fill="url(#c1)" stroke="rgba(96,165,250,0.65)"/>
+          <text x="144" y="96" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700">Title + Abstract</text>
+          <text x="144" y="120" text-anchor="middle" fill="rgba(248,250,252,0.80)" font-size="12">Qwen3-Embedding-4B</text>
+          <text x="144" y="142" text-anchor="middle" fill="rgba(248,250,252,0.65)" font-size="12">vector</text>
+
+          <path d="M224,114 L256,114" stroke="rgba(226,232,240,0.55)" stroke-width="4" stroke-linecap="round"/>
+          <path d="M256,114 L244,106" stroke="rgba(226,232,240,0.55)" stroke-width="4" stroke-linecap="round"/>
+          <path d="M256,114 L244,122" stroke="rgba(226,232,240,0.55)" stroke-width="4" stroke-linecap="round"/>
+
+          <rect x="256" y="64" width="160" height="100" rx="16" fill="url(#c2)" stroke="rgba(52,211,153,0.70)"/>
+          <text x="336" y="96" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700">Hierarchical</text>
+          <text x="336" y="120" text-anchor="middle" fill="rgba(248,250,252,0.80)" font-size="12">Clustering</text>
+          <text x="336" y="142" text-anchor="middle" fill="rgba(248,250,252,0.65)" font-size="12">latent domains</text>
+
+          <path d="M416,114 L448,114" stroke="rgba(226,232,240,0.55)" stroke-width="4" stroke-linecap="round"/>
+          <path d="M448,114 L436,106" stroke="rgba(226,232,240,0.55)" stroke-width="4" stroke-linecap="round"/>
+          <path d="M448,114 L436,122" stroke="rgba(226,232,240,0.55)" stroke-width="4" stroke-linecap="round"/>
+
+          <rect x="448" y="64" width="144" height="100" rx="16" fill="url(#c3)" stroke="rgba(251,191,36,0.75)"/>
+          <text x="520" y="92" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700">Domain-Year</text>
+          <text x="520" y="116" text-anchor="middle" fill="rgba(248,250,252,0.80)" font-size="12">Pairwise</text>
+          <text x="520" y="140" text-anchor="middle" fill="rgba(248,250,252,0.65)" font-size="12">去偏学习</text>
+
+          <text x="64" y="204" fill="rgba(226,232,240,0.65)" font-size="12">目标：得到“可比”的 latent domain，再做 pairwise 才稳</text>
+        </svg>
+        <p class="figure__desc">第 3.2 节：用 title+abstract embedding，再做 hierarchical clustering，构建 latent domains，避免关键词 granularity 和 boundary 漂移问题。</p>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>要点：</strong>
+      去偏不是“分个组就完了”，而是要一个稳定、可控、可比的 domain 定义；因此选择 embedding + clustering。
+    </div>
+
+    <div class="meta">pages/8.html</div>
+  </div>
+
+  <textarea id="speaker-notes" style="display:none">这一页我讲去偏逻辑：不同领域评分尺度不一样，所以 pairwise 不能乱比，必须先把“可比的子空间”定义清楚。很多直觉做法是按关键词分组，但它有三个问题：第一，太稀疏，长尾关键词太多，粒度不受控；第二，太脆弱，写法差异会导致误分组；第三，边界会漂移，不同年份同一关键词含义变化，domain boundary 不稳定。论文因此选择更稳的做法：用 title + abstract 的 embedding（第 3.2 节用 Qwen3-Embedding-4B），再做 hierarchical clustering 得到 latent domains。这样 domain 的粒度更可控、边界更稳定，后续在 domain-year 内做 pairwise 去偏才真正稳。</textarea>
+</body>
+</html>

@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>训练资源、超参数与评估设置</title>
+  <link rel="stylesheet" href="./shared.css" />
+  <style>
+    .slide-system {
+      width: min(1200px, calc(100% - 56px));
+      height: 100%;
+      max-height: 680px;
+      box-sizing: border-box;
+      padding: clamp(22px, 2.8vw, 34px);
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-size: clamp(12px, 1.02vw, 16px);
+    }
+
+    .slide-system h1 {
+      margin: 14px 0 8px;
+      font-size: clamp(30px, 4vw, 52px);
+      line-height: 1.08;
+      color: #ffffff;
+    }
+
+    .slide-system .lead {
+      margin: 0;
+      max-width: 920px;
+      font-size: clamp(14px, 1.15vw, 17px);
+      line-height: 1.5;
+      color: rgba(248, 250, 252, 0.82);
+    }
+
+    .grid-2x2 {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .sys-panel {
+      min-width: 0;
+      min-height: 0;
+      border-radius: 22px;
+      padding: 14px 16px;
+      background: rgba(2, 6, 23, 0.42);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+    }
+
+    .sys-panel:hover {
+      transform: translateY(-2px);
+      border-color: rgba(148, 163, 184, 0.28);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18);
+    }
+
+    .sys-panel--accent {
+      background: linear-gradient(180deg, rgba(37, 99, 235, 0.18), rgba(15, 23, 42, 0.62));
+      border-color: rgba(96, 165, 250, 0.24);
+    }
+
+    .sys-k {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(191, 219, 254, 0.84);
+    }
+
+    .sys-title {
+      margin-top: 6px;
+      font-size: clamp(17px, 1.45vw, 22px);
+      line-height: 1.2;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .sys-sub {
+      margin-top: 6px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: rgba(226, 232, 240, 0.76);
+    }
+
+    .timeline {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      align-items: center;
+    }
+
+    .year-box {
+      border-radius: 16px;
+      padding: 10px 8px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+
+    .year-box:hover {
+      transform: translateY(-1px);
+      border-color: rgba(148, 163, 184, 0.22);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .year-box--test {
+      background: rgba(251, 191, 36, 0.14);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .year-box__y {
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .year-box__r {
+      margin-top: 4px;
+      font-size: 11px;
+      color: rgba(226, 232, 240, 0.72);
+    }
+
+    .split-note {
+      margin-top: 10px;
+      border-radius: 16px;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      line-height: 1.38;
+      color: rgba(226, 232, 240, 0.76);
+    }
+
+    .setup-grid {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .machine {
+      border-radius: 18px;
+      padding: 12px 12px 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+
+    .machine:hover {
+      transform: translateY(-2px);
+      border-color: rgba(148, 163, 184, 0.22);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .machine__icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      background: rgba(96, 165, 250, 0.14);
+      border: 1px solid rgba(96, 165, 250, 0.24);
+    }
+
+    .machine--secondary .machine__icon {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.24);
+    }
+
+    .machine__title {
+      margin-top: 10px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .machine__spec {
+      margin-top: 5px;
+      font-size: 11px;
+      line-height: 1.35;
+      color: rgba(226, 232, 240, 0.76);
+    }
+
+    .tool-tags {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tool-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      color: rgba(191, 219, 254, 0.92);
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.24);
+    }
+
+    .tool-tag--green {
+      color: rgba(167, 243, 208, 0.95);
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.24);
+    }
+
+    .metric-panel:hover,
+    .metric-chip:hover {
+      transform: translateY(-1px);
+      border-color: rgba(148, 163, 184, 0.22);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .param-marquee {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      justify-content: center;
+    }
+
+    .marquee-row {
+      position: relative;
+      overflow: hidden;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      height: 56px;
+      display: flex;
+      align-items: center;
+    }
+
+    .marquee-track {
+      width: max-content;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 10px;
+      animation: marquee-left 44s linear infinite;
+      will-change: transform;
+      transform: translateZ(0);
+    }
+
+    .marquee-row:nth-child(even) .marquee-track {
+      animation-name: marquee-right;
+      animation-duration: 48s;
+    }
+
+    .param-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      white-space: nowrap;
+      background: rgba(10, 14, 28, 0.84);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+
+    .param-chip:hover {
+      transform: translateY(-1px);
+      border-color: rgba(148, 163, 184, 0.22);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .param-chip--blue { background: rgba(16, 32, 62, 0.92); }
+    .param-chip--cyan { background: rgba(11, 42, 56, 0.92); }
+    .param-chip--green { background: rgba(16, 50, 36, 0.92); }
+    .param-chip--amber { background: rgba(58, 38, 14, 0.92); }
+    .param-chip--slate { background: rgba(30, 34, 46, 0.94); }
+    .param-chip--violet { background: rgba(42, 28, 60, 0.92); }
+    .param-chip--rose { background: rgba(60, 26, 38, 0.92); }
+
+    .param-chip__group {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(191, 219, 254, 0.80);
+      line-height: 1;
+    }
+
+    .param-chip__text {
+      font-size: 13px;
+      color: #ffffff;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    @keyframes marquee-left {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    @keyframes marquee-right {
+      from { transform: translateX(-50%); }
+      to { transform: translateX(0); }
+    }
+
+    .metrics-grid {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .metric-panel {
+      border-radius: 18px;
+      padding: 12px 12px 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+
+    .metric-panel__head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .metric-panel__icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      background: rgba(96, 165, 250, 0.14);
+      border: 1px solid rgba(96, 165, 250, 0.24);
+    }
+
+    .metric-panel--rank .metric-panel__icon {
+      background: rgba(251, 191, 36, 0.14);
+      border-color: rgba(251, 191, 36, 0.28);
+    }
+
+    .metric-panel__title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .metric-list {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .metric-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      color: rgba(226, 232, 240, 0.88);
+      background: rgba(2, 6, 23, 0.44);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+
+    .metric-foot {
+      margin-top: auto;
+      padding-top: 10px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: rgba(226, 232, 240, 0.72);
+    }
+
+    @media (max-width: 980px) {
+      .grid-2x2 {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+      }
+    }
+  </style>
+</head>
+<body class="theme-linear">
+  <div class="slide-system">
+    <div class="tag">训练设置与评估</div>
+    <h1>训练资源、超参数与评估设置</h1>
+    <p class="lead">这一页主要回答三个工程问题：数据怎么切、训练贵不贵、评估指标是否真正对应下游应用。</p>
+
+    <div class="grid-2x2">
+      <section class="sys-panel sys-panel--accent">
+        <div class="sys-k">Dataset & Split</div>
+        <div class="sys-title">24,276 samples</div>
+        <div class="sys-sub">Train / Val / Test 按时间切分，避免潜在预训练泄漏。</div>
+
+        <div class="timeline">
+          <div class="year-box">
+            <div class="year-box__y">2021</div>
+            <div class="year-box__r">Train / Val</div>
+          </div>
+          <div class="year-box">
+            <div class="year-box__y">2022</div>
+            <div class="year-box__r">Train / Val</div>
+          </div>
+          <div class="year-box">
+            <div class="year-box__y">2023</div>
+            <div class="year-box__r">Train / Val</div>
+          </div>
+          <div class="year-box">
+            <div class="year-box__y">2024</div>
+            <div class="year-box__r">Train / Val</div>
+          </div>
+          <div class="year-box year-box--test">
+            <div class="year-box__y">2025</div>
+            <div class="year-box__r">Test</div>
+          </div>
+        </div>
+
+        <div class="split-note">
+          Val: 9:1 split；Test: ICLR 2025 (1,029)
+        </div>
+      </section>
+
+      <section class="sys-panel">
+        <div class="sys-k">Training Setup</div>
+        <div class="sys-title">轻量训练，消费级 GPU 也能跑</div>
+        <div class="setup-grid">
+          <div class="machine">
+            <div class="machine__icon">🖥️</div>
+            <div class="machine__title">4 × A40 (48GB)</div>
+            <div class="tool-tags">
+              <span class="tool-tag">8-bit</span>
+              <span class="tool-tag tool-tag--green">LoRA</span>
+            </div>
+            <div class="machine__spec">10k pairs 约 1 小时</div>
+           </div>
+          <div class="machine machine--secondary">
+            <div class="machine__icon">🎮</div>
+            <div class="machine__title">RTX 3090 (24GB)</div>
+            <div class="tool-tags">
+              <span class="tool-tag">8-bit</span>
+              <span class="tool-tag tool-tag--green">LoRA</span>
+            </div>
+            <div class="machine__spec">10k pairs 约 6 小时</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sys-panel">
+        <div class="sys-k">Hyperparameters</div>
+        <div class="sys-title">超参数设置看板</div>
+        <div class="sys-sub">按 Training / Model / LoRA / Sampling / Compute 分组展示。</div>
+        <div class="param-marquee">
+          <div class="marquee-row">
+            <div class="marquee-track">
+              <div class="param-chip param-chip--blue"><span class="param-chip__group">Training</span><span class="param-chip__text">lr: 1e-4</span></div>
+              <div class="param-chip param-chip--blue"><span class="param-chip__group">Training</span><span class="param-chip__text">batch: 1</span></div>
+              <div class="param-chip param-chip--blue"><span class="param-chip__group">Training</span><span class="param-chip__text">epoch: 1</span></div>
+              <div class="param-chip param-chip--blue"><span class="param-chip__group">Training</span><span class="param-chip__text">warmup: 0.1</span></div>
+              <div class="param-chip param-chip--blue"><span class="param-chip__group">Training</span><span class="param-chip__text">wd: 1e-2</span></div>
+              <div class="param-chip param-chip--blue"><span class="param-chip__group">Training</span><span class="param-chip__text">seed: 42</span></div>
+              <div class="param-chip param-chip--violet"><span class="param-chip__group">Model</span><span class="param-chip__text">max_len: 512</span></div>
+              <div class="param-chip param-chip--violet"><span class="param-chip__group">Model</span><span class="param-chip__text">num_labels: 1</span></div>
+              <div class="param-chip param-chip--violet"><span class="param-chip__group">Model</span><span class="param-chip__text">input_fields: 2</span></div>
+
+              <div class="param-chip param-chip--blue"><span class="param-chip__group">Training</span><span class="param-chip__text">lr: 1e-4</span></div>
+              <div class="param-chip param-chip--blue"><span class="param-chip__group">Training</span><span class="param-chip__text">batch: 1</span></div>
+              <div class="param-chip param-chip--violet"><span class="param-chip__group">Model</span><span class="param-chip__text">max_len: 512</span></div>
+            </div>
+          </div>
+
+          <div class="marquee-row">
+            <div class="marquee-track">
+              <div class="param-chip param-chip--green"><span class="param-chip__group">LoRA</span><span class="param-chip__text">lora_r: 16</span></div>
+              <div class="param-chip param-chip--green"><span class="param-chip__group">LoRA</span><span class="param-chip__text">alpha: 32</span></div>
+              <div class="param-chip param-chip--green"><span class="param-chip__group">LoRA</span><span class="param-chip__text">dropout: 0.05</span></div>
+              <div class="param-chip param-chip--green"><span class="param-chip__group">LoRA</span><span class="param-chip__text">quant: 8bit</span></div>
+              <div class="param-chip param-chip--green"><span class="param-chip__group">LoRA</span><span class="param-chip__text">target_modules: 2</span></div>
+              <div class="param-chip param-chip--amber"><span class="param-chip__group">Pair</span><span class="param-chip__text">min_diff: 0.05</span></div>
+              <div class="param-chip param-chip--amber"><span class="param-chip__group">Pair</span><span class="param-chip__text">cap_per_paper: 32</span></div>
+              <div class="param-chip param-chip--slate"><span class="param-chip__group">Bucket</span><span class="param-chip__text">num: 10</span></div>
+              <div class="param-chip param-chip--rose"><span class="param-chip__group">Weight</span><span class="param-chip__text">tau: 0.25</span></div>
+
+              <div class="param-chip param-chip--green"><span class="param-chip__group">LoRA</span><span class="param-chip__text">lora_r: 16</span></div>
+              <div class="param-chip param-chip--green"><span class="param-chip__group">LoRA</span><span class="param-chip__text">quant: 8bit</span></div>
+              <div class="param-chip param-chip--amber"><span class="param-chip__group">Pair</span><span class="param-chip__text">min_diff: 0.05</span></div>
+            </div>
+          </div>
+
+          <div class="marquee-row">
+            <div class="marquee-track">
+              <div class="param-chip param-chip--cyan"><span class="param-chip__group">Data</span><span class="param-chip__text">samples: 23247</span></div>
+              <div class="param-chip param-chip--cyan"><span class="param-chip__group">Data</span><span class="param-chip__text">pairs: 10000</span></div>
+              <div class="param-chip param-chip--cyan"><span class="param-chip__group">Data</span><span class="param-chip__text">test: 1029</span></div>
+              <div class="param-chip param-chip--cyan"><span class="param-chip__group">Data</span><span class="param-chip__text">split: 0.9</span></div>
+              <div class="param-chip param-chip--green"><span class="param-chip__group">Compute</span><span class="param-chip__text">gpu: 4</span></div>
+              <div class="param-chip param-chip--green"><span class="param-chip__group">Compute</span><span class="param-chip__text">vram: 48</span></div>
+              <div class="param-chip param-chip--green"><span class="param-chip__group">Compute</span><span class="param-chip__text">train_time: 1h</span></div>
+              <div class="param-chip param-chip--green"><span class="param-chip__group">Compute</span><span class="param-chip__text">alt_time: 6h</span></div>
+              <div class="param-chip param-chip--rose"><span class="param-chip__group">Eval</span><span class="param-chip__text">cls_metrics: 4</span></div>
+              <div class="param-chip param-chip--rose"><span class="param-chip__group">Eval</span><span class="param-chip__text">rank_metrics: 2</span></div>
+
+              <div class="param-chip param-chip--blue"><span class="param-chip__group">Data</span><span class="param-chip__text">samples: 23247</span></div>
+              <div class="param-chip param-chip--green"><span class="param-chip__group">Compute</span><span class="param-chip__text">gpu: 4</span></div>
+              <div class="param-chip param-chip--rose"><span class="param-chip__group">Eval</span><span class="param-chip__text">rank_metrics: 2</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sys-panel">
+        <div class="sys-k">Evaluation Metrics</div>
+        <div class="sys-title">分类指标与排序指标分开报告</div>
+
+        <div class="metrics-grid">
+          <div class="metric-panel">
+            <div class="metric-panel__head">
+              <div class="metric-panel__icon">✓</div>
+              <div class="metric-panel__title">Classification</div>
+            </div>
+            <div class="metric-list">
+              <span class="metric-chip">Acc</span>
+              <span class="metric-chip">F1</span>
+              <span class="metric-chip">AUC</span>
+              <span class="metric-chip">Pairwise Acc</span>
+            </div>
+            <div class="metric-foot">Classification → decision prediction</div>
+          </div>
+
+          <div class="metric-panel metric-panel--rank">
+            <div class="metric-panel__head">
+              <div class="metric-panel__icon">▤</div>
+              <div class="metric-panel__title">Ranking</div>
+            </div>
+            <div class="metric-list">
+              <span class="metric-chip">Spearman ρ</span>
+              <span class="metric-chip">NDCG@20</span>
+            </div>
+            <div class="metric-foot">Ranking → retrieval & recommendation</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <textarea id="speaker-notes" style="display:none">这一页主要展示一下我们方法的具体实现细节，正如之前所说，训练集和测试集是从时间维度上划分的，最大可能避免了信息泄露的情况。训练资源其实非常轻量，我们在 4 张 A40 上，大概一小时就能跑完 1 万个 pair，在一张 3090 上也可以在几个小时内完成。超参数也比较简单，学习率、batch size大家都可以在这个panel中看到。评价指标上我们分两类，一类是分类指标，对齐已有工作；另一类是排序指标，对应我们真正的下游应用，比如检索和推荐。</textarea>
+</body>
+</html>

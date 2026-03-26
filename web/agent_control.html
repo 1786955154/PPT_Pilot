@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent 自动监听面板</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --panel: #fffdfa;
+      --line: #e7dccb;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --brand: #8b5e34;
+      --brand-dark: #6d431d;
+      --soft: #f3e8da;
+      --ok: #1f7a45;
+      --danger: #a12d22;
+      --shadow: 0 18px 50px rgba(77, 54, 27, 0.1);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(220, 205, 183, 0.65), transparent 30%),
+        linear-gradient(180deg, #f7f2e9 0%, #f0e7d9 100%);
+    }
+
+    .app {
+      width: min(1220px, calc(100vw - 24px));
+      margin: 18px auto;
+      background: rgba(255, 253, 248, 0.95);
+      border: 1px solid rgba(255,255,255,0.75);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      background: rgba(255,255,255,0.45);
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .header p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .status-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-size: 13px;
+      color: #374151;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .dot.ok { background: #22c55e; }
+    .dot.live { background: #f59e0b; }
+    .dot.off { background: #94a3b8; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 430px minmax(0, 1fr);
+      min-height: 780px;
+    }
+
+    .left {
+      padding: 18px;
+      border-right: 1px solid var(--line);
+      background: rgba(255,255,255,0.28);
+    }
+
+    .right {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 16px;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .field {
+      margin-top: 12px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #4b5563;
+    }
+
+    input[type="text"], textarea, select {
+      width: 100%;
+      border: 1px solid #d8cebf;
+      border-radius: 16px;
+      background: #fffdf9;
+      font: inherit;
+      color: var(--text);
+    }
+
+    input[type="text"], select {
+      min-height: 46px;
+      padding: 0 14px;
+    }
+
+    textarea {
+      min-height: 170px;
+      resize: vertical;
+      padding: 14px;
+      line-height: 1.65;
+    }
+
+    .button-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button {
+      min-height: 46px;
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 600;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .primary { background: var(--brand); color: #fff; }
+    .secondary { background: var(--soft); color: var(--brand-dark); }
+    .danger { background: #fff1ef; color: var(--danger); }
+    .wide { width: 100%; }
+
+    .meter {
+      margin-top: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: #eadfce;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #fde68a 0%, #fb923c 50%, #ef4444 100%);
+      transition: width 0.08s linear;
+    }
+
+    .mini {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .banner {
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: #eef8f1;
+      border: 1px solid #d6ecdc;
+      color: #285b3b;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    pre {
+      margin: 0;
+      min-height: 620px;
+      max-height: 680px;
+      overflow: auto;
+      border-radius: 18px;
+      border: 1px solid #111827;
+      background: #0f1722;
+      color: #eaf0ff;
+      padding: 18px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.65;
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    @media (max-width: 1050px) {
+      .layout { grid-template-columns: 1fr; }
+      .left { border-right: none; border-bottom: 1px solid var(--line); }
+      .button-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div>
+        <h1>Agent 自动监听面板</h1>
+        <p>页面使用本地 Python ASR 服务做语音识别。你可以选择系统输入设备，比如麦克风、Stereo Mix、VB-CABLE 或会议回采设备。</p>
+      </div>
+      <div class="status-group">
+        <div class="pill"><span class="dot off" id="connDot"></span><span id="connPill">未连接</span></div>
+        <div class="pill"><span class="dot off" id="listenDot"></span><span id="listenState">自动监听未开启</span></div>
+        <div class="pill"><span class="dot off" id="micDot"></span><span id="micState">ASR 待机</span></div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="left">
+        <div class="card">
+          <h2>自动监听</h2>
+          <p>后端会直接采集你选中的系统输入设备。自动监听模式下，识别结果会追加到输入框里，等你手动点击发送。</p>
+          <div class="field">
+            <label for="inputDevice">输入设备</label>
+            <select id="inputDevice"></select>
+          </div>
+          <div class="button-grid">
+            <button class="primary" id="autoListenBtn">开启自动监听</button>
+            <button class="secondary" id="stopListenBtn">关闭自动监听</button>
+            <button class="secondary" id="refreshDevicesBtn">刷新设备</button>
+            <button class="danger" id="stopBtn">停止当前输出</button>
+            <button class="primary" id="pushTalkBtn">按住说话，松开发送</button>
+            <button class="secondary" id="startDefenseBtn">开始答辩</button>
+            <button class="secondary" id="resumeDefenseBtn">继续答辩</button>
+            <button class="secondary" id="finishBtn">结束汇报进入答辩</button>
+          </div>
+          <div class="meter">
+            <div class="meter-fill" id="meterFill"></div>
+          </div>
+          <div class="mini" id="meterText">待机</div>
+          <div class="mini" id="asrPreviewText">最近识别：暂无</div>
+          <div class="mini" id="asrStatusText">建议在飞书会议场景里，把输入设备切到你希望 ASR 监听的总输入，比如 Stereo Mix、VB-CABLE 或会议回采设备。</div>
+        </div>
+
+        <div class="card" style="margin-top: 14px;">
+          <h2>手动输入</h2>
+          <p>除了自动监听，你仍然可以手动发送指令。自动监听会把语音逐句追加到输入框；点击发送后，输入框会清空。</p>
+          <div class="field">
+            <label for="threadId">thread_id</label>
+            <input id="threadId" type="text" value="web_user_001" />
+          </div>
+          <div class="field">
+            <label for="input">输入框</label>
+            <textarea id="input" placeholder="输入指令或问题，例如：开始答辩 / 继续答辩 / 解释一下 RTS 这一页"></textarea>
+          </div>
+          <div class="button-grid">
+            <button class="primary wide" id="sendBtn">发送</button>
+            <button class="secondary wide" id="clearBtn">清空输出</button>
+          </div>
+          <div class="mini" id="statusText"></div>
+        </div>
+      </div>
+
+      <div class="right">
+        <div class="banner">
+          推荐用法：自动监听模式适合连续收集语音到输入框。按住说话模式会先停止当前 TTS，再开始监听，松开后自动把这次说话内容发给 agent。
+        </div>
+        <pre id="output"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const outputEl = document.getElementById('output');
+    const inputEl = document.getElementById('input');
+    const threadIdEl = document.getElementById('threadId');
+    const sendBtn = document.getElementById('sendBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const autoListenBtn = document.getElementById('autoListenBtn');
+    const stopListenBtn = document.getElementById('stopListenBtn');
+    const refreshDevicesBtn = document.getElementById('refreshDevicesBtn');
+    const pushTalkBtn = document.getElementById('pushTalkBtn');
+    const startDefenseBtn = document.getElementById('startDefenseBtn');
+    const resumeDefenseBtn = document.getElementById('resumeDefenseBtn');
+    const finishBtn = document.getElementById('finishBtn');
+    const inputDeviceEl = document.getElementById('inputDevice');
+    const connPill = document.getElementById('connPill');
+    const connDot = document.getElementById('connDot');
+    const listenState = document.getElementById('listenState');
+    const listenDot = document.getElementById('listenDot');
+    const micState = document.getElementById('micState');
+    const micDot = document.getElementById('micDot');
+    const meterFill = document.getElementById('meterFill');
+    const meterText = document.getElementById('meterText');
+    const asrPreviewText = document.getElementById('asrPreviewText');
+    const statusText = document.getElementById('statusText');
+    const asrStatusText = document.getElementById('asrStatusText');
+
+    const API_BASE = window.location.origin;
+    let abortController = null;
+    let eventSource = null;
+    let autoListeningEnabled = false;
+    let pushToTalkActive = false;
+    let pushToTalkPendingSend = false;
+    let pushToTalkBuffer = '';
+
+    function appendOut(text) {
+      outputEl.textContent += text;
+      outputEl.scrollTop = outputEl.scrollHeight;
+    }
+
+    function appendRecognizedText(text) {
+      const incoming = String(text || '').trim();
+      if (!incoming) return;
+      const existing = inputEl.value.trim();
+      inputEl.value = existing ? `${existing}\n${incoming}` : incoming;
+    }
+
+    function appendPushToTalkText(text) {
+      const incoming = String(text || '').trim();
+      if (!incoming) return;
+      pushToTalkBuffer = pushToTalkBuffer ? `${pushToTalkBuffer}\n${incoming}` : incoming;
+      inputEl.value = pushToTalkBuffer;
+    }
+
+    function setStatus(text) {
+      statusText.textContent = text || '';
+    }
+
+    function setConnState(text, state = 'off') {
+      connPill.textContent = text;
+      connDot.className = 'dot';
+      connDot.classList.add(state === 'ok' ? 'ok' : state === 'live' ? 'live' : 'off');
+    }
+
+    function setListenState(enabled, active = false) {
+      listenState.textContent = !enabled ? '自动监听未开启' : active ? '自动监听中' : '自动监听已开启';
+      listenDot.className = 'dot';
+      listenDot.classList.add(!enabled ? 'off' : active ? 'live' : 'ok');
+    }
+
+    function setMicState(text, state = 'off') {
+      micState.textContent = text;
+      micDot.className = 'dot';
+      micDot.classList.add(state === 'ok' ? 'ok' : state === 'live' ? 'live' : 'off');
+    }
+
+    function setMeter(level) {
+      const pct = Math.max(0, Math.min(1, level || 0));
+      meterFill.style.width = `${Math.round(pct * 100)}%`;
+      meterText.textContent = pct > 0.02 ? `输入活跃 ${Math.round(pct * 100)}%` : '待机';
+    }
+
+    function resetPushToTalkButton() {
+      pushTalkBtn.textContent = '按住说话，松开发送';
+      pushTalkBtn.classList.remove('danger');
+      pushTalkBtn.classList.add('primary');
+    }
+
+    async function stopAgent() {
+      try {
+        if (abortController) abortController.abort();
+        abortController = null;
+      } catch {}
+      try {
+        await fetch(`${API_BASE}/stop`, { method: 'POST' });
+      } catch {}
+      setStatus('已停止当前 Agent 流。');
+      setConnState('已停止', 'off');
+    }
+
+    async function sendChat(customText = null, options = {}) {
+      const { clearInput = true } = options;
+      const text = (customText ?? inputEl.value).trim();
+      if (!text) return;
+
+      await stopAgent();
+      inputEl.value = clearInput ? '' : text;
+      setConnState('请求中', 'live');
+      abortController = new AbortController();
+
+      try {
+        const resp = await fetch(`${API_BASE}/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, thread_id: threadIdEl.value || 'web_user_001' }),
+          signal: abortController.signal
+        });
+
+        if (!resp.ok || !resp.body) {
+          appendOut(`\n[HTTP ${resp.status}] ${await resp.text()}\n`);
+          setConnState('错误', 'off');
+          return;
+        }
+
+        appendOut(`\n\nUser: ${text}\nAgent: `);
+        setConnState('流式返回中', 'live');
+
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buf = '';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+
+          let idx;
+          while ((idx = buf.indexOf('\n\n')) !== -1) {
+            const chunk = buf.slice(0, idx);
+            buf = buf.slice(idx + 2);
+            const line = chunk.split('\n').find((l) => l.startsWith('data: '));
+            if (!line) continue;
+            const data = line.slice(6);
+            if (data === '[DONE]') {
+              appendOut('\n');
+              setConnState('完成', 'ok');
+              break;
+            }
+            try {
+              const obj = JSON.parse(data);
+              if (obj && obj.type === 'final') continue;
+              if (obj && typeof obj.text === 'string') appendOut(obj.text);
+              if (obj && typeof obj.error === 'string') appendOut(`\n[error] ${obj.error}\n`);
+            } catch {
+              appendOut(data);
+            }
+          }
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') {
+          setStatus('当前请求已中断。');
+        } else {
+          appendOut(`\n[error] ${String(e)}\n`);
+          setStatus(`请求失败：${String(e)}`);
+        }
+        setConnState('已停止', 'off');
+      } finally {
+        abortController = null;
+      }
+    }
+
+    function ensureAsrEvents() {
+      if (eventSource) return;
+      eventSource = new EventSource(`${API_BASE}/asr/events`);
+      eventSource.onmessage = (event) => {
+        try {
+          const payload = JSON.parse(event.data);
+          handleAsrEvent(payload);
+        } catch (err) {
+          console.error('ASR event parse failed', err);
+        }
+      };
+      eventSource.onerror = () => {
+        setMicState('ASR 事件流已断开', 'off');
+      };
+    }
+
+    async function startAsr() {
+      ensureAsrEvents();
+      try {
+        const rawValue = inputDeviceEl.value;
+        const body = rawValue === '' ? {} : { device_index: Number(rawValue) };
+        const resp = await fetch(`${API_BASE}/asr/start`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail || JSON.stringify(data));
+        }
+        autoListeningEnabled = true;
+        setListenState(true, true);
+        setMicState('ASR 监听中', 'live');
+        if (data.device_name) {
+          asrStatusText.textContent = `当前监听设备：${data.device_name}`;
+        }
+      } catch (err) {
+        setStatus(`开启 ASR 监听失败：${String(err)}`);
+        setMicState('ASR 启动失败', 'off');
+      }
+    }
+
+    async function stopAsr() {
+      try {
+        await fetch(`${API_BASE}/asr/stop`, { method: 'POST' });
+      } catch {}
+      autoListeningEnabled = false;
+      setListenState(false, false);
+      setMicState('ASR 待机', 'ok');
+      setMeter(0);
+    }
+
+    async function startPushToTalk() {
+      if (pushToTalkActive) return;
+      pushToTalkActive = true;
+      pushToTalkPendingSend = false;
+      pushToTalkBuffer = '';
+      pushTalkBtn.textContent = '正在监听，松开发送';
+      pushTalkBtn.classList.remove('primary');
+      pushTalkBtn.classList.add('danger');
+      inputEl.value = '';
+      setStatus('按住说话中，松开后会自动发送。');
+      await stopAgent();
+      await startAsr();
+    }
+
+    async function flushPushToTalk() {
+      const text = pushToTalkBuffer.trim();
+      pushToTalkPendingSend = false;
+      resetPushToTalkButton();
+      if (!text) {
+        setStatus('未识别到可发送的语音内容。');
+        return;
+      }
+      inputEl.value = text;
+      pushToTalkBuffer = '';
+      setStatus('已自动发送按住说话内容。');
+      await sendChat(text);
+    }
+
+    async function releasePushToTalk() {
+      if (!pushToTalkActive) return;
+      pushToTalkActive = false;
+      pushToTalkPendingSend = true;
+      setStatus('正在结束监听并准备发送。');
+      await stopAsr();
+    }
+
+    function handleAsrEvent(payload) {
+      if (!payload || typeof payload !== 'object') return;
+
+      if (payload.type === 'asr_snapshot') {
+        autoListeningEnabled = !!payload.running;
+        setListenState(autoListeningEnabled, autoListeningEnabled);
+        setMicState(payload.running ? 'ASR 监听中' : 'ASR 待机', payload.running ? 'live' : 'ok');
+        setMeter(payload.meter_level || 0);
+        if (payload.last_text) {
+          asrPreviewText.textContent = `最近识别：${payload.last_text}`;
+        }
+        return;
+      }
+
+      if (payload.type === 'asr_status') {
+        const running = payload.status === 'running';
+        autoListeningEnabled = running;
+        setListenState(running, running);
+        setMicState(running ? 'ASR 监听中' : 'ASR 待机', running ? 'live' : 'ok');
+        if (payload.device_name) {
+          asrStatusText.textContent = `当前监听设备：${payload.device_name}`;
+        }
+        if (!running) {
+          setMeter(0);
+        }
+        if (!running && pushToTalkPendingSend) {
+          flushPushToTalk();
+        }
+        return;
+      }
+
+      if (payload.type === 'asr_meter') {
+        setMeter(payload.level || 0);
+        return;
+      }
+
+      if (payload.type === 'asr_final') {
+        const text = String(payload.text || '').trim();
+        if (!text) return;
+        asrPreviewText.textContent = `最近识别：${text}`;
+        if (pushToTalkActive || pushToTalkPendingSend) {
+          appendPushToTalkText(text);
+          setStatus(pushToTalkActive ? '按住说话识别中。' : '按住说话识别完成，准备发送。');
+        } else {
+          appendRecognizedText(text);
+          setStatus('已将识别结果追加到输入框，请手动点击发送。');
+        }
+        return;
+      }
+
+      if (payload.type === 'asr_error') {
+        setMicState('ASR 错误', 'off');
+        setStatus(payload.message || 'ASR 服务异常');
+      }
+    }
+
+    async function loadDevices() {
+      try {
+        const resp = await fetch(`${API_BASE}/asr/devices`);
+        const data = await resp.json();
+        const devices = Array.isArray(data.devices) ? data.devices : [];
+        inputDeviceEl.innerHTML = '';
+
+        if (!devices.length) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = '未发现输入设备';
+          inputDeviceEl.appendChild(opt);
+          return;
+        }
+
+        for (const device of devices) {
+          const opt = document.createElement('option');
+          opt.value = String(device.index);
+          const host = device.hostapi ? ` / ${device.hostapi}` : '';
+          opt.textContent = `${device.name}${host}`;
+          if (device.selected) opt.selected = true;
+          inputDeviceEl.appendChild(opt);
+        }
+      } catch (err) {
+        setStatus(`读取 ASR 设备失败：${String(err)}`);
+      }
+    }
+
+    function bindQuickButton(button, text) {
+      button.addEventListener('click', () => {
+        inputEl.value = text;
+        sendChat(text);
+      });
+    }
+
+    async function callPresentationAction(path, successText) {
+      await stopAgent();
+      setStatus('');
+      setConnState('请求中', 'live');
+      try {
+        const resp = await fetch(`${API_BASE}${path}`, { method: 'POST' });
+        const data = await resp.json();
+        if (!resp.ok || data.status !== 'success') {
+          throw new Error(data.detail || data.message || JSON.stringify(data));
+        }
+        appendOut(`\n\n[Action] ${successText}\n`);
+        if (data.message) {
+          appendOut(`${data.message}\n`);
+        }
+        setConnState('完成', 'ok');
+      } catch (err) {
+        appendOut(`\n[error] ${String(err)}\n`);
+        setStatus(`动作执行失败：${String(err)}`);
+        setConnState('错误', 'off');
+      }
+    }
+
+    sendBtn.addEventListener('click', () => sendChat());
+    clearBtn.addEventListener('click', () => { outputEl.textContent = ''; });
+    stopBtn.addEventListener('click', stopAgent);
+    autoListenBtn.addEventListener('click', startAsr);
+    stopListenBtn.addEventListener('click', stopAsr);
+    refreshDevicesBtn.addEventListener('click', loadDevices);
+    pushTalkBtn.addEventListener('mousedown', (e) => { e.preventDefault(); startPushToTalk(); });
+    pushTalkBtn.addEventListener('mouseup', (e) => { e.preventDefault(); releasePushToTalk(); });
+    pushTalkBtn.addEventListener('mouseleave', () => { releasePushToTalk(); });
+    pushTalkBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startPushToTalk(); }, { passive: false });
+    pushTalkBtn.addEventListener('touchend', (e) => { e.preventDefault(); releasePushToTalk(); }, { passive: false });
+    pushTalkBtn.addEventListener('touchcancel', (e) => { e.preventDefault(); releasePushToTalk(); }, { passive: false });
+    startDefenseBtn.addEventListener('click', () => callPresentationAction('/presentation/start', '开始答辩'));
+    resumeDefenseBtn.addEventListener('click', () => callPresentationAction('/presentation/resume', '继续答辩'));
+    finishBtn.addEventListener('click', () => callPresentationAction('/presentation/enter-defense-qa', '结束汇报进入答辩'));
+
+    inputDeviceEl.addEventListener('change', async () => {
+      if (!autoListeningEnabled) return;
+      await startAsr();
+    });
+
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) sendChat();
+    });
+
+    setConnState('未连接', 'off');
+    setListenState(false, false);
+    setMicState('ASR 待机', 'ok');
+    resetPushToTalkButton();
+    ensureAsrEvents();
+    loadDevices();
+  </script>
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>学习范式对比与推理复杂度</title>
+  <link rel="stylesheet" href="./shared.css" />
+  <style>
+    .slide-compare {
+      width: min(1200px, calc(100% - 56px));
+      height: 100%;
+      max-height: 680px;
+      box-sizing: border-box;
+      padding: clamp(24px, 2.8vw, 36px);
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .slide-compare h1 {
+      margin: 14px 0 8px;
+      font-size: clamp(30px, 4vw, 52px);
+      line-height: 1.08;
+      color: #ffffff;
+    }
+
+    .slide-compare .lead {
+      margin: 0;
+      max-width: 940px;
+      font-size: clamp(14px, 1.15vw, 17px);
+      line-height: 1.5;
+      color: rgba(248, 250, 252, 0.82);
+    }
+
+    .summary-strip {
+      margin-top: 18px;
+      border-radius: 22px;
+      padding: 16px 18px 14px;
+      background: linear-gradient(180deg, rgba(37, 99, 235, 0.18), rgba(15, 23, 42, 0.62));
+      border: 1px solid rgba(96, 165, 250, 0.24);
+    }
+
+    .summary-strip__k {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(191, 219, 254, 0.84);
+    }
+
+    .summary-strip__v {
+      margin-top: 6px;
+      font-size: clamp(22px, 2vw, 30px);
+      line-height: 1.2;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .summary-strip__s {
+      margin-top: 8px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: rgba(226, 232, 240, 0.78);
+    }
+
+    .table-wrap {
+      margin-top: 16px;
+      flex: 1;
+      min-height: 0;
+      border-radius: 22px;
+      padding: 14px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.03));
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .table-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .table-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .table-note {
+      font-size: 12px;
+      color: rgba(226, 232, 240, 0.68);
+    }
+
+    .arch-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      overflow: hidden;
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(2, 6, 23, 0.45);
+      table-layout: fixed;
+    }
+
+    .arch-table th,
+    .arch-table td {
+      padding: 12px 14px;
+      text-align: center;
+      font-size: 14px;
+      color: rgba(226, 232, 240, 0.88);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      transition: background 160ms ease;
+    }
+
+    .arch-table th {
+      font-size: 12px;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      color: rgba(191, 219, 254, 0.92);
+      background: rgba(15, 23, 42, 0.55);
+    }
+
+    .arch-table th:first-child,
+    .arch-table td:first-child {
+      width: 40%;
+      text-align: left;
+      font-weight: 700;
+    }
+
+    .arch-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .arch-table tbody tr:hover td {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .arch-table .row-naipv2 td {
+      background: rgba(52, 211, 153, 0.08);
+      font-weight: 700;
+    }
+
+    .complexity-foot {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .complexity-chip {
+      border-radius: 16px;
+      padding: 12px 14px 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .complexity-chip__title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .complexity-chip__desc {
+      margin-top: 4px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: rgba(226, 232, 240, 0.74);
+    }
+  </style>
+</head>
+<body class="theme-linear">
+  <div class="slide-compare">
+    <div class="tag">实验结果</div>
+    <h1>学习范式对比：为什么 NAIPv2 更优</h1>
+    <p class="lead">pointwise 方法推理便宜但监督不稳，pairwise concat 效果更强但成本更高；NAIPv2 把 pairwise 的优势留在训练阶段，同时保住了 pointwise inference 的线性推理复杂度。</p>
+
+    <div class="summary-strip">
+      <div class="summary-strip__k">Core Takeaway</div>
+      <div class="summary-strip__v">NAIPv2 兼顾了更优性能与 O(C) 推理复杂度</div>
+      <div class="summary-strip__s">这正是它相对 pointwise 与 concat-style pairwise 的核心优势。</div>
+    </div>
+
+    <div class="table-wrap">
+      <div class="table-head">
+        <div class="table-title">不同学习范式对比</div>
+        <div class="table-note">最后一列是理论下界推理复杂度</div>
+      </div>
+
+      <table class="arch-table" aria-label="不同学习范式对比表">
+        <thead>
+          <tr>
+            <th>范式</th>
+            <th>AUC</th>
+            <th>Spearman ρ</th>
+            <th>理论复杂度</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Pointwise</td>
+            <td class="num">0.633</td>
+            <td class="num">0.237</td>
+            <td class="complexity">O(C)</td>
+          </tr>
+          <tr>
+            <td>Pairwise Concat</td>
+            <td class="num">0.720</td>
+            <td class="num">0.351</td>
+            <td class="complexity">O(C log C)</td>
+          </tr>
+          <tr class="row-naipv2">
+            <td>NAIPv2（本文）</td>
+            <td class="num">0.782</td>
+            <td class="num">0.432</td>
+            <td class="complexity">O(C)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="complexity-foot">
+        <div class="complexity-chip">
+          <div class="complexity-chip__title">Pointwise</div>
+          <div class="complexity-chip__desc">复杂度低，但监督不一致。</div>
+        </div>
+        <div class="complexity-chip">
+          <div class="complexity-chip__title">Pairwise Concat</div>
+          <div class="complexity-chip__desc">效果更强，但需要显式比较候选。</div>
+        </div>
+        <div class="complexity-chip">
+          <div class="complexity-chip__title">NAIPv2</div>
+          <div class="complexity-chip__desc">训练阶段 pairwise，部署阶段仍然 pointwise。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const table = document.querySelector('.arch-table');
+      if (!table) return;
+
+      const rows = Array.from(table.querySelectorAll('tbody tr'));
+      const metricIndexes = [1, 2];
+
+      function colorFor(value, min, max) {
+        const t = max === min ? 1 : (value - min) / (max - min);
+        const hue = 0 + t * 120;
+        const sat = 78;
+        const light = 72 - t * 18;
+        return `hsl(${hue.toFixed(1)} ${sat}% ${light.toFixed(1)}%)`;
+      }
+
+      metricIndexes.forEach((idx) => {
+        const cells = rows.map((row) => row.cells[idx]).filter(Boolean);
+        const values = cells.map((cell) => Number(cell.textContent.trim())).filter(Number.isFinite);
+        const min = Math.min(...values);
+        const max = Math.max(...values);
+
+        cells.forEach((cell) => {
+          const value = Number(cell.textContent.trim());
+          if (!Number.isFinite(value)) return;
+          cell.style.color = colorFor(value, min, max);
+          cell.style.fontWeight = value === max ? '800' : '700';
+        });
+      });
+    })();
+  </script>
+
+  <textarea id="speaker-notes" style="display:none">这一页主要比较三种学习范式的性能。第一种是 pointwise，它保持了 O(C) 的线性推理复杂度，但由于直接学习绝对标签，监督信号不够稳定，所以表现一般。第二种是 pairwise concat，它把两篇论文拼成一个输入，效果确实提升了，但推理时需要显式比较候选，复杂度会增加到 O(C log C)。第三种是 NAIP v2，它在训练阶段引入去偏的 pairwise learning，但在部署阶段仍然保持单篇输入、单篇打分，所以复杂度依然是 O(C)。从表里可以看到，NAIPv2 在 AUC 和 Spearman 上都优于另外两种范式，同时还保住了 pointwise inference 的线性复杂度，这就是它设计上最关键的优势。</textarea>
+</body>
+</html>
