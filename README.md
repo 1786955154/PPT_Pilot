@@ -197,7 +197,7 @@ requirements.txt       Python 依赖
 
 ---
 
-## 🌟 Closing Remark
+## License
+本项目采用 Creative Commons Attribution-NonCommercial 4.0 International License（CC BY-NC 4.0）许可。
 
-PPT-Pilot 的目标不是替你“生成一段稿子”，而是帮助你把整场汇报真正组织起来。  
-如果你正在做学术答辩、课堂展示、技术演示或实验室汇报，希望它能成为一个足够可靠、足够自然的 AI 汇报搭档。
+你可以在非商业前提下自由使用、修改和二次创作本项目；任何商业用途需另行获得授权。
