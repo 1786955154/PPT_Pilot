@@ -138,7 +138,7 @@ web/                   PPT 页面、控制面板、前端交互
 skills/                给 Agent 的技能/知识目录
 .env                   本地真实配置（默认不会被上传）
 .env.example           开源模板配置
-important_to_agent.md  给 AI Agent 的项目说明，便于AI快速理解
+LOADME.md  给 AI Agent 的项目说明，便于AI快速理解
 requirements.txt       Python 依赖
 ```
 
@@ -166,19 +166,19 @@ requirements.txt       Python 依赖
 
 ## 🤖 For Agents / Codex
 
-如果你是 Codex、Cursor、Claude Code 或其他代码代理，请先阅读根目录 [important_to_agent.md](/c:/Users/Ocean/Documents/GitHub/PPT_Pilot/important_to_agent.md)。
+如果你是 Codex、Cursor、Claude Code 或其他代码代理，请先阅读根目录 LOADME.md。
 
 在修改本仓库前，建议先理解以下几点：
 
-1. 这是一个**流程编排型项目**，不是普通聊天机器人。
+1. 这是一个**流程编排型项目**，不是聊天机器人。技术栈包括Agent、Langchain、Langraph、等。
 2. 核心状态集中在后端的 `AppState`、`Presenter`、`SessionManager` 与 `ToolRegistry`。
 3. 前端页面与后端状态机耦合较强，不建议在不了解流程的情况下随意改控制接口。
-4. `.env` 是统一配置入口，禁止把真实密钥重新写回源码。
+4. `.env` 是统一配置入口,提醒用户谨防泄露。
 5. 与“开始汇报 / 继续汇报 / 进入答辩 / 中断恢复”相关的逻辑属于高风险修改区。
 
 建议 Agent 修改前的阅读顺序：
 
-1. `important_to_agent.md`
+1. `LOADME.md`
 2. `app/main.py`
 3. `app/tools.py`
 4. `app/ppt_runtime.py`
