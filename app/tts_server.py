@@ -436,13 +436,6 @@ async def status():
     }
 
 
-import logging
-class EndpointFilter(logging.Filter):
-    def filter(self, record: logging.LogRecord) -> bool:
-        return record.getMessage().find("GET /status") == -1
-
-logging.getLogger("uvicorn.access").addFilter(EndpointFilter())
-
 if __name__ == "__main__":
     import uvicorn
 

@@ -517,12 +517,5 @@ async def stop():
     return {"status": "success"}
 
 
-import logging
-class EndpointFilter(logging.Filter):
-    def filter(self, record: logging.LogRecord) -> bool:
-        return record.getMessage().find("GET /status") == -1 and record.getMessage().find("GET /runtime/status") == -1
-
-logging.getLogger("uvicorn.access").addFilter(EndpointFilter())
-
 if __name__ == "__main__":
     uvicorn.run("app.main:app", host=settings.api_host, port=settings.api_port, reload=False)
