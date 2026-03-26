@@ -1,86 +1,61 @@
-# PPT Pilot
+# PPT-Pilot: An Interactive AI Co-Presenter for Defense and Presentation Scenarios
 
-<div align="center">
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/release/python-3110/)
+[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-red.svg)](https://creativecommons.org/licenses/by-nc/4.0/)
+[![Platform: Windows](https://img.shields.io/badge/Platform-Windows-lightgrey.svg)]()
 
-### 🎤 An Agentic Presentation Copilot for Report, Interruption, and Defense QA
+> **PPT-Pilot** 是一款专为学术答辩、课程汇报与技术展示场景打造的本地化交互式 AI 演说家（AI Co-Presenter）。
 
-让 PPT 不再只是“翻页素材”，而是一个可被 Agent 驱动、可被语音中断、可在答辩中恢复上下文的 **智能汇报系统**。
+不同于常规聊天机器人，PPT-Pilot 更像一个具备全局流程感知能力的 **上下文编排器（Context-aware Orchestrator）**。  
+它深度整合了幻灯片控制、讲稿状态机、本地 ASR/TTS 管线与 Agent 决策能力，使 AI 能够像真实答辩者一样完成完整链路：
 
-</div>
-
----
-
-## ✨ Overview
-
-**PPT Pilot** 是一个面向汇报 / 答辩场景的本地 Agent 系统。  
-它把以下能力串成了一条完整链路：
-
-- 🧠 LLM Agent：理解指令、决定讲解 / 跳页 / 问答 / 恢复
-- 🖥️ PPT Web 前端：承载页面展示、翻页与讲稿同步
-- 🔊 MiniMax TTS：负责语音播报与流式播放
-- 🎙️ Local ASR：负责麦克风 / 系统输入监听与语音转文字
-- 🔁 状态机编排：支持“汇报中 -> 被打断 -> 问答 -> 继续汇报 -> 进入答辩”
-
-这个项目的重点不是“一个聊天机器人”，而是一个能管理整场汇报流程的 **presentation orchestrator**。
+**自主讲解 PPT -> 随时应对打断提问 -> 从断点恢复汇报 -> 最终锁定答辩问答模式**
 
 ---
 
-## 🏆 What Makes It Different
+## 📢 News
 
-和普通的对话式 Demo 不同，PPT Pilot 更接近一套“答辩工作台”：
-
-- **流程感强**：不是一句问一句答，而是完整管理汇报节奏
-- **支持中断恢复**：汇报被打断后，可以从保存断点继续
-- **支持最终答辩锁定**：汇报结束后进入答辩态，不再误回到正式汇报
-- **前后端联动**：PPT 页面、讲稿、TTS、ASR、Agent 是联动的，不是孤立组件拼装
-- **本地可控**：适合实验室、课堂、答辩排练、本地演示机等场景
+- **[2026.03]** PPT-Pilot 开源首版发布，支持完整答辩状态机流转、本地 ASR、MiniMax 流式 TTS 与 Web 控制台。
 
 ---
 
-## 🧩 System Architecture
+## ✨ Key Features
 
-项目默认由两个 Python 服务组成：
+- 🚀 **Autonomous Presentation（全自动汇报驱动）**  
+  根据预设讲稿自动组织讲解内容，并联动页面状态完成汇报流程。
 
-1. `app.main`
-负责 FastAPI 主服务、Agent 编排、ASR 生命周期、PPT WebSocket 通信，以及静态页面托管。
+- 🔄 **Interruption & State Recovery（无缝打断与恢复）**  
+  汇报过程中可随时被提问打断，系统自动切入问答模式；问答结束后，可从先前保存的讲稿断点继续汇报。
 
-2. `app.tts_server`
-负责与 MiniMax WebSocket TTS 交互，并在本地侧播放音频。
+- 🎤 **Multimodal Pipeline（多模态交互管线）**  
+  `ASR` 基于本地音频输入与 `faster-whisper` 进行识别；`TTS` 接入 MiniMax 流式语音合成，实现低延迟、较强拟人感的语音反馈。
 
-浏览器端主要有两个入口：
+- 🎛️ **Web-based Control Console（可视化控制终端）**  
+  内置 Agent Control 面板，用于管理 ASR、手动输入、汇报控制、运行状态监测与配置初始化。
+
+- 🧠 **State-aware Presentation Agent（状态感知型汇报 Agent）**  
+  系统不是简单地“收到一句话就回答一句话”，而是围绕 `汇报中 / 被打断 / 继续汇报 / 进入答辩` 等状态进行统一编排。
+
+---
+
+## 🏗️ System Architecture
+
+系统采用解耦的双服务架构，以保证响应速度与模块清晰性：
+
+1. **`app.main` (Core Orchestrator)**  
+   核心调度服务。负责 FastAPI 路由、Agent 状态机管理、ASR 生命周期、PPT 控制与 WebSocket 指令分发。
+
+2. **`app.tts_server` (Audio Synthesis Service)**  
+   TTS 专用服务。负责与 MiniMax WebSocket 接口通信，并在本地声卡完成音频流式播放。
+
+浏览器端主要包含两个入口：
 
 - `http://127.0.0.1:15005/web/`
 - `http://127.0.0.1:15005/web/agent_control.html`
 
-整体交互链路如下：
-
-```text
-User / Voice
-   -> Agent Control
-   -> FastAPI (app.main)
-   -> Agent Runtime + Tool Calls
-   -> PPT Control / Presentation State
-   -> MiniMax TTS / Local ASR
-   -> Browser PPT UI
-```
-
 ---
 
-## 🚀 Core Features
-
-- 自动从第 1 页或指定页开始汇报
-- 自动按讲稿分段播报
-- 支持“继续汇报”与断点恢复
-- 支持中途插入问答
-- 支持“结束汇报，进入答辩”
-- 支持本地 ASR 自动监听
-- 支持“按住说话，松开发送”
-- 支持 Agent Control 面板调试
-- 支持统一从根目录 `.env` 管理配置
-
----
-
-## 📂 Repository Structure
+## 🧩 Repository Structure
 
 ```text
 app/                   FastAPI 主服务、状态机、Agent、ASR/TTS 调度
@@ -95,38 +70,35 @@ requirements.txt       Python 依赖
 
 ---
 
-## ⚙️ Environment Requirements
+## 🛠️ Getting Started
 
-- Windows 优先
-- Python `3.11` 或 `3.12`
-- 可用的输入设备（麦克风 / Stereo Mix / 虚拟音频线等）
-- 可用的输出设备
-- OpenAI 兼容模型接口
-- MiniMax TTS API Key
+### Prerequisites
 
-如果你没有 GPU，也可以先用 CPU 运行，只是 ASR 会慢很多：
+- **OS**: Windows
+- **Python**: 3.11
+- **Environment**: `conda`
+- **Conda Env Name**: `pptpilot`
+- **Hardware**: 可用的麦克风与扬声器，推荐有 GPU 以提升本地 ASR 速度
+- **Keys**: OpenAI 兼容模型 API Key 与 MiniMax TTS API Key
 
-```env
-ASR_DEVICE=cpu
-ASR_COMPUTE_TYPE=int8
-```
+如果没有 GPU，也可以先在 CPU 上跑通，但 ASR 识别速度会明显下降。
 
 ---
 
-## 🛠️ Quick Start
+## ⚙️ Installation
 
-### 1. Clone
+### 1. Clone the repository
 
-```powershell
+```bash
 git clone <your-repo-url>
 cd PPT_Pilot
 ```
 
-### 2. Create venv
+### 2. Create conda environment
 
 ```powershell
-py -3.11 -m venv .venv
-.venv\Scripts\Activate.ps1
+conda create -n pptpilot python=3.11 -y
+conda activate pptpilot
 ```
 
 ### 3. Install dependencies
@@ -135,13 +107,13 @@ py -3.11 -m venv .venv
 pip install -r requirements.txt
 ```
 
-### 4. Prepare `.env`
+### 4. Environment configuration
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-至少需要填写这些变量：
+编辑根目录 `.env`，至少填写以下配置：
 
 ```env
 OPENAI_API_KEY=your_openai_key
@@ -164,101 +136,80 @@ PPT_WS_HOST=127.0.0.1
 PPT_WS_PORT=8765
 ```
 
-### 5. Start TTS server
+---
+
+## ▶️ Running the System
+
+为了保证较低延迟，请分别在两个终端启动服务。
+
+### Terminal 1: TTS Server
 
 ```powershell
+conda activate pptpilot
 python -m uvicorn app.tts_server:app --host 127.0.0.1 --port 15000
 ```
 
-### 6. Start main service
+### Terminal 2: Main Service
 
 ```powershell
+conda activate pptpilot
 python -m uvicorn app.main:app --host 127.0.0.1 --port 15005
 ```
 
-### 7. Open browser
+### Open in Browser
 
 - `http://127.0.0.1:15005/web/`
 - `http://127.0.0.1:15005/web/agent_control.html`
 
 ---
 
-## 🎬 Typical Workflow
+## 🕹️ Usage Guidelines
 
-1. 启动 `app.tts_server`
-2. 启动 `app.main`
-3. 打开 `web/` 页面
-4. 打开 `agent_control.html`
-5. 在控制面板检查 `.env` 配置、ASR 设备和连接状态
-6. 点击“开始汇报”或直接发送控制指令
-7. 汇报过程中可被中断进入问答
-8. 问答结束后点击“继续汇报”
-9. 全部讲完后点击“进入答辩”
+### Initialization
 
----
+启动后，先在 Agent Control 面板检查：
 
-## 🧠 Natural Language Commands
+- API 配置是否已正确读取
+- ASR 输入设备是否正确
+- 主服务 / TTS 服务是否正常连接
 
-用户可以对 Agent 说类似这些话：
+### Typical Workflow
+
+1. 点击“开始汇报”，或直接发送自然语言指令，例如：“从第一页开始讲”
+2. 系统自动进入正式汇报流程
+3. 汇报中可随时打断提问，例如：“解释一下这里的实验设置”
+4. 问答后发送“继续汇报”，系统从断点恢复
+5. 结束后点击“进入答辩”，锁定到答辩问答模式
+
+### Natural Commands
+
+支持但不限于以下自然语言控制：
 
 - “从第一页开始汇报”
 - “继续汇报”
-- “跳到第 8 页，并从那里继续”
-- “解释一下这一页的方法部分”
-- “现在进入答辩问答”
-- “回到第 5 页重讲”
+- “跳到第 6 页”
+- “回到第 3 页重新讲”
+- “先别继续，解释这一页”
+- “进入答辩环节”
 
 ---
 
-## 🖥️ Deployment Notes
+## ⚙️ Configuration
 
-### Local deployment
+所有运行配置统一放在根目录 `.env` 中，建议只提交 `.env.example`，不要提交真实 `.env`。
 
-最推荐的是本机双服务运行：
+### Partial Configuration Table
 
-- 一个终端跑 `app.tts_server`
-- 一个终端跑 `app.main`
-
-这是当前延迟最低、最符合项目设计的方式。
-
-### LAN deployment
-
-如果你想让局域网内其他设备访问页面：
-
-1. 把 `.env` 中的 `AUTO_PPT_API_HOST`、`TTS_HOST` 改成 `0.0.0.0`
-2. 适当调整 `PPT_WS_HOST`
-3. 前端访问地址改成部署机器的局域网 IP
-4. 放通端口 `15005`、`15000`、`8765`
-
-注意：  
-当前 TTS 播放和 ASR 采集仍发生在服务端所在机器上，所以“可远程访问页面”不等于“多端共享音频设备”。
-
----
-
-## 🔧 Configuration
-
-所有配置统一放在根目录 `.env`。
-
-常用项包括：
-
-- `OPENAI_API_KEY`
-- `OPENAI_BASE_URL`
-- `OPENAI_MODEL`
-- `MINIMAX_API_KEY`
-- `MINIMAX_WS_URL`
-- `MINIMAX_MODEL`
-- `MINIMAX_VOICE_ID`
-- `TTS_BASE_URL`
-- `AUTO_PPT_API_HOST`
-- `AUTO_PPT_API_PORT`
-- `PPT_WS_HOST`
-- `PPT_WS_PORT`
-- `ASR_MODEL_SIZE`
-- `ASR_DEVICE`
-- `ASR_COMPUTE_TYPE`
-- `ASR_RMS_THRESHOLD`
-
-模板见根目录 `.env.example`。
+| Variable | Description | Default |
+|---|---|---|
+| `OPENAI_MODEL` | 核心决策 LLM | `gpt-5.4` |
+| `ASR_DEVICE` | ASR 运行设备 | `cuda` |
+| `ASR_COMPUTE_TYPE` | Whisper 推理精度 | `float16` |
+| `MINIMAX_MODEL` | MiniMax TTS 模型 | `speech-2.8-turbo` |
+| `MINIMAX_VOICE_ID` | TTS 默认音色 | `Chinese (Mandarin)_Gentleman` |
+| `AUTO_PPT_API_PORT` | 主服务端口 | `15005` |
+| `TTS_PORT` | TTS 服务端口 | `15000` |
+| `PPT_WS_PORT` | PPT WebSocket 端口 | `8765` |
 
 ---
 
@@ -266,77 +217,75 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 15005
 
 ### `OPENAI_API_KEY is not set`
 
-说明根目录 `.env` 没填，或者服务没有正确读取它。
+说明根目录 `.env` 没有正确填写，或主服务没有成功读取 `.env`。
 
 ### `MINIMAX_API_KEY is not set`
 
-说明 TTS 服务缺少 MiniMax Key。
+说明 TTS 服务缺少 MiniMax API Key。
 
-### ASR 无法工作
-
-优先检查：
-
-- 输入设备是否存在
-- `sounddevice` 是否安装正常
-- `faster-whisper` 是否安装成功
-- GPU / CPU 配置是否匹配机器环境
-
-### 页面无法翻页或 Agent 无法控制 PPT
+### ASR 无法识别
 
 优先检查：
 
-- `web/` 页面是否真的打开
+- 麦克风 / Stereo Mix / 虚拟音频线是否可用
+- `sounddevice` 是否安装成功
+- `faster-whisper` 是否正常安装
+- `ASR_DEVICE` 与本机环境是否匹配
+
+### 前端页面无法翻页或 Agent 无法控制 PPT
+
+优先检查：
+
+- `web/` 页面是否真实打开
 - `PPT_WS_PORT` 是否被占用
-- 主服务日志里是否出现 `PPT WS client connected`
+- 主服务日志中是否出现 `PPT WS client connected`
 
 ---
 
-## 🔐 Open-Source Safety Checklist
+## 🔐 License
 
-在公开仓库前，建议确认以下事项：
+本项目采用 **CC BY-NC 4.0**（署名 - 非商业性使用）许可证。
 
-- 不要提交真实 `.env`
-- 如果 key 曾经出现在代码或提交历史里，请立即轮换
-- `.env.example` 只保留模板，不保留任何真实密钥
-- 开源前再做一次全文检索，确认没有残留 `sk-...`、私有 URL、账号信息
+这意味着：
+
+- 你可以自由阅读、修改、研究和非商业使用本项目
+- 你可以在保留署名的前提下进行二次开发
+- **禁止将本项目直接或间接用于商业用途**
+
+商业用途包括但不限于：
+
+- 付费产品或 SaaS
+- 企业内部盈利性工具
+- 商业答辩 / 汇报服务
+- 任何以本项目为核心能力进行收费的系统
+
+如需商业授权，请联系原作者。
 
 ---
 
 ## 🤖 For Agents / Codex
 
-如果你是 Codex、Cursor、Claude Code 或其他代码代理，请先阅读根目录的 `important_to_agent.md`。
+如果你是 Codex、Cursor、Claude Code 或其他代码代理，请先阅读根目录 [important_to_agent.md](/c:/Users/Ocean/Documents/GitHub/PPT_Pilot/important_to_agent.md)。
 
-在修改本仓库前，请优先理解这些事实：
+在修改本仓库前，建议先理解以下几点：
 
-- 这是一个 **流程编排型项目**，不是普通聊天机器人
-- 核心状态不只在前端，后端的 `AppState / Presenter / SessionManager / ToolRegistry` 才是主逻辑
-- `web/` 页面与后端存在较强协同，不适合随意改接口含义
-- `.env` 是统一配置入口，不要把真实 key 再写回代码
-- 与“开始汇报 / 继续汇报 / 进入答辩 / 中断恢复”相关的行为，属于高风险修改区
+1. 这是一个**流程编排型项目**，不是普通聊天机器人。
+2. 核心状态集中在后端的 `AppState`、`Presenter`、`SessionManager` 与 `ToolRegistry`。
+3. 前端页面与后端状态机耦合较强，不建议在不了解流程的情况下随意改控制接口。
+4. `.env` 是统一配置入口，禁止把真实密钥重新写回源码。
+5. 与“开始汇报 / 继续汇报 / 进入答辩 / 中断恢复”相关的逻辑属于高风险修改区。
 
-建议 Agent 改动前先做：
+建议 Agent 修改前的阅读顺序：
 
-1. 读 `important_to_agent.md`
-2. 看 `app/main.py`
-3. 看 `app/tools.py`
-4. 看 `app/ppt_runtime.py`
-5. 再决定改前端还是改状态机
-
----
-
-## 📜 License
-
-当前仓库还没有正式附带许可证。  
-开源发布前建议补一个标准许可证，例如：
-
-- `MIT`
-- `Apache-2.0`
-- `BSD-3-Clause`
+1. `important_to_agent.md`
+2. `app/main.py`
+3. `app/tools.py`
+4. `app/ppt_runtime.py`
+5. `web/agent_control.html`
 
 ---
 
-## 💡 Closing Note
+## 🌟 Closing Remark
 
-如果你正在做课堂展示、研究汇报、答辩排练、实验室演示，PPT Pilot 的目标不是替你“生成一段文本”，而是帮你把整场表达过程组织起来。
-
-欢迎继续把它打磨成一个真正好用的答辩系统。 🌟
+PPT-Pilot 的目标不是替你“生成一段稿子”，而是帮助你把整场汇报真正组织起来。  
+如果你正在做学术答辩、课堂展示、技术演示或实验室汇报，希望它能成为一个足够可靠、足够自然的 AI 汇报搭档。
