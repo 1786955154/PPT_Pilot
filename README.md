@@ -1,4 +1,4 @@
-# PPT-Pilot: 您的汇报专属嘴替智能体
+# PPT-Pilot: 您的专属汇报（嘴替）智能体
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/release/python-3110/)
 [![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-red.svg)](https://creativecommons.org/licenses/by-nc/4.0/)
