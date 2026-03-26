@@ -25,7 +25,7 @@ class SessionManager:
                 logger.info("Interrupting active agent task...")
                 self.active_task.cancel()
                 try:
-                    await asyncio.wait_for(self.active_task, timeout=1.0)
+                    await asyncio.wait_for(self.active_task, timeout=0.5)
                 except (asyncio.CancelledError, asyncio.TimeoutError):
                     pass
             await self.stop_audio()
