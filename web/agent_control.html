@@ -4,242 +4,784 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Agent 自动监听面板</title>
+  <title>汇报AGENT工作台</title>
   <style>
     :root {
-      /* 现代配色变量 */
-      --bg-body: #f1f5f9;
-      --bg-panel: #ffffff;
-      --border-color: #e2e8f0;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --primary: #4f46e5;
-      --primary-hover: #4338ca;
-      --success: #10b981;
-      --danger: #ef4444;
-      --warning: #f59e0b;
-      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-      --radius-md: 12px;
-      --radius-lg: 16px;
-      --radius-full: 9999px;
+      --v2-bg-main: #0F172A;
+      --v2-bg-deep: #020617;
+      --v2-bg-card: rgba(15, 23, 42, 0.86);
+      --v2-border-soft: rgba(148, 163, 184, 0.22);
+      --v2-border-strong: rgba(148, 163, 184, 0.38);
+      --v2-text-main: #e2e8f0;
+      --v2-text-muted: #94a3b8;
+      --v2-primary: #4F46E5;
+      --v2-success: #10B981;
+      --v2-danger: #ef4444;
+      --v2-warning: #f59e0b;
+      --v2-radius-lg: 18px;
+      --v2-radius-md: 12px;
+      --v2-radius-sm: 10px;
+      --v2-shadow: 0 20px 42px rgba(2, 6, 23, 0.55);
     }
 
     * {
       box-sizing: border-box;
     }
 
+    [hidden] {
+      display: none !important;
+    }
+
     body {
       margin: 0;
       min-height: 100vh;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", "PingFang SC", sans-serif;
-      color: var(--text-main);
-      background: var(--bg-body);
-      padding: 24px;
-      display: flex;
-      justify-content: center;
+      color: var(--v2-text-main);
+      background:
+        radial-gradient(1400px 700px at 18% -12%, rgba(79, 70, 229, 0.23), transparent 56%),
+        radial-gradient(1000px 560px at 84% -18%, rgba(16, 185, 129, 0.14), transparent 60%),
+        linear-gradient(165deg, #020617 0%, #0b1220 36%, #111827 100%);
+      font-family: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+      letter-spacing: 0.01em;
+      padding: 18px;
     }
 
-    .app {
-      width: 100%;
-      max-width: 1400px;
-      background: var(--bg-panel);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-lg);
+    body.overlay-open {
       overflow: hidden;
-      display: flex;
-      flex-direction: column;
     }
 
-    /* 顶部导航 */
-    .header {
-      padding: 20px 28px;
-      border-bottom: 1px solid var(--border-color);
-      display: flex;
-      justify-content: space-between;
+    .monitor-shell {
+      max-width: 1560px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    .top-bar {
+      display: grid;
+      grid-template-columns: minmax(260px, 1.2fr) 2fr auto;
+      gap: 14px;
       align-items: center;
-      background: #ffffff;
-      gap: 20px;
+      padding: 14px 16px;
+      border-radius: var(--v2-radius-lg);
+      border: 1px solid var(--v2-border-soft);
+      background: linear-gradient(160deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.75));
+      box-shadow: var(--v2-shadow);
+      backdrop-filter: blur(10px);
     }
 
-    .header h1 {
-      margin: 0 0 6px 0;
-      font-size: 22px;
-      font-weight: 600;
-      letter-spacing: -0.5px;
-    }
-
-    .header p {
+    .top-title h1 {
       margin: 0;
-      color: var(--text-muted);
-      font-size: 13px;
+      font-size: 20px;
+      font-weight: 650;
+      line-height: 1.25;
+      color: #f8fafc;
     }
 
-    .status-group {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
+    .top-title p {
+      margin: 6px 0 0;
+      color: var(--v2-text-muted);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .status-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(120px, 1fr));
+      gap: 10px;
     }
 
     .pill {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
-      padding: 6px 14px;
-      border-radius: var(--radius-full);
-      background: var(--bg-body);
-      border: 1px solid var(--border-color);
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-main);
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--v2-border-soft);
+      background: rgba(15, 23, 42, 0.62);
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
     }
 
     .dot {
-      width: 8px;
-      height: 8px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
-      background: #cbd5e1;
-      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+      background: #64748b;
+      box-shadow: 0 0 0 1px rgba(2, 6, 23, 0.75);
+      transition: background 0.18s ease, box-shadow 0.18s ease;
     }
 
     .dot.ok {
-      background: var(--success);
-      box-shadow: 0 0 6px rgba(16, 185, 129, 0.4);
+      background: var(--v2-success);
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25), 0 0 9px rgba(16, 185, 129, 0.75);
     }
 
     .dot.live {
-      background: var(--warning);
-      box-shadow: 0 0 6px rgba(245, 158, 11, 0.4);
+      background: var(--v2-warning);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25), 0 0 9px rgba(245, 158, 11, 0.75);
     }
 
     .dot.off {
-      background: #cbd5e1;
+      background: #64748b;
+      box-shadow: 0 0 0 1px rgba(100, 116, 139, 0.25);
     }
 
-    /* 主体布局 */
-    .layout {
-      display: flex;
-      flex: 1;
-      min-height: 750px;
-    }
-
-    .left {
-      width: 400px;
-      flex-shrink: 0;
-      padding: 24px;
-      border-right: 1px solid var(--border-color);
-      background: #fafaf9;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-
-    .right {
-      flex: 1;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: minmax(640px, 2.4fr) minmax(360px, 1fr);
       gap: 16px;
-      background: #ffffff;
+      min-height: calc(100vh - 136px);
     }
 
-    /* 左侧控件区 */
-    .section {
-      background: #ffffff;
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-md);
+    .main-card,
+    .console-panel {
+      border-radius: var(--v2-radius-lg);
+      border: 1px solid var(--v2-border-soft);
+      box-shadow: var(--v2-shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .main-card {
+      display: grid;
+      grid-template-rows: auto auto auto auto auto;
+      gap: 14px;
       padding: 16px;
-      box-shadow: var(--shadow-sm);
+      background: linear-gradient(175deg, rgba(15, 23, 42, 0.96), rgba(2, 6, 23, 0.84));
     }
 
-    .field {
-      margin-bottom: 12px;
+    .main-head {
+      display: grid;
+      gap: 12px;
+      padding: 12px;
+      border-radius: var(--v2-radius-md);
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--v2-border-soft);
     }
 
-    .field:last-child {
-      margin-bottom: 0;
+    .head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
 
-    label {
-      display: block;
-      margin-bottom: 8px;
+    .head-row h2 {
+      margin: 0;
+      font-size: 16px;
+      color: #f8fafc;
+    }
+
+    .head-actions {
+      display: inline-flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      gap: 10px;
+    }
+
+    .meta-chip {
+      min-height: 72px;
+      padding: 9px 10px;
+      border-radius: var(--v2-radius-sm);
+      border: 1px solid var(--v2-border-soft);
+      background: rgba(2, 6, 23, 0.5);
+      display: grid;
+      align-content: center;
+      gap: 4px;
+    }
+
+    .meta-chip span {
+      font-size: 11px;
+      color: var(--v2-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .meta-chip strong {
+      color: #f1f5f9;
       font-size: 13px;
       font-weight: 600;
-      color: var(--text-main);
+      word-break: break-word;
+      line-height: 1.35;
+    }
+
+    .ptt-deck {
+      padding: 16px 12px 12px;
+      border-radius: var(--v2-radius-md);
+      border: 1px solid rgba(79, 70, 229, 0.32);
+      background:
+        radial-gradient(560px 260px at 50% 0%, rgba(79, 70, 229, 0.2), transparent 70%),
+        rgba(2, 6, 23, 0.7);
+      display: grid;
+      gap: 10px;
+    }
+
+    .ptt-stage {
+      --wave-energy: 0;
+      position: relative;
+      width: min(430px, 100%);
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      filter: drop-shadow(0 0 calc(10px + var(--wave-energy) * 18px) rgba(79, 70, 229, 0.58));
+      transition: filter 0.16s linear;
+    }
+
+    .ptt-stage.is-live {
+      filter: drop-shadow(0 0 22px rgba(79, 70, 229, 0.82));
+    }
+
+    .ptt-wave {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.95;
+    }
+
+    .ptt-wave path {
+      fill: none;
+      stroke-width: 2;
+    }
+
+    .ptt-wave path.wave-a {
+      stroke: rgba(16, 185, 129, 0.92);
+      opacity: 0.95;
+    }
+
+    .ptt-wave path.wave-b {
+      stroke: rgba(79, 70, 229, 0.85);
+      opacity: 0.85;
+    }
+
+    .ptt-wave path.wave-c {
+      stroke: rgba(148, 163, 184, 0.5);
+      opacity: 0.7;
+    }
+
+    .meter-fill-legacy {
+      position: absolute;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+  <style>
+    select,
+    input[type="text"],
+    textarea,
+    input[type="file"] {
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      border: 1px solid var(--v2-border-soft);
+      border-radius: var(--v2-radius-sm);
+      background: rgba(15, 23, 42, 0.78);
+      color: #f8fafc;
+      font: inherit;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
 
     select,
-    input[type="text"],
+    input[type="text"] {
+      min-height: 40px;
+      padding: 0 12px;
+    }
+
     textarea {
-      width: 100%;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      background: #ffffff;
-      font: inherit;
-      color: var(--text-main);
-      transition: all 0.2s;
+      min-height: 108px;
+      resize: vertical;
+      padding: 10px 12px;
+      line-height: 1.55;
+    }
+
+    input[type="file"] {
+      min-height: 40px;
+      padding: 6px 10px;
+      background: rgba(15, 23, 42, 0.52);
     }
 
     select:focus,
     input[type="text"]:focus,
-    textarea:focus {
+    textarea:focus,
+    input[type="file"]:focus {
       outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+      border-color: rgba(129, 140, 248, 0.95);
+      box-shadow: 0 0 0 1px var(--v2-border-soft), 0 0 0 3px rgba(79, 70, 229, 0.24);
     }
 
-    select {
-      height: 42px;
-      padding: 0 12px;
+    .checkbox-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .checkbox-line input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1px solid var(--v2-border-strong);
+      background: rgba(2, 6, 23, 0.6);
+      position: relative;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
-    textarea {
-      min-height: 100px;
-      resize: vertical;
+    .checkbox-line input[type="checkbox"]:checked {
+      background: rgba(16, 185, 129, 0.95);
+      border-color: rgba(16, 185, 129, 1);
+    }
+
+    .checkbox-line input[type="checkbox"]:checked::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      background: #022c22;
+      border-radius: 2px;
+    }
+
+    .checkbox-line label {
+      margin: 0;
+      font-size: 12px;
+      color: #d1d5db;
+      text-transform: none;
+      letter-spacing: normal;
+    }
+
+    .console-panel {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      background: linear-gradient(180deg, rgba(2, 6, 23, 0.95), rgba(0, 0, 0, 0.95));
+    }
+
+    .console-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.9);
+      background: rgba(2, 6, 23, 0.88);
+      font-size: 12px;
+      color: #cbd5e1;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .console-legend {
+      display: inline-flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      font-size: 10px;
+      color: #94a3b8;
+    }
+
+    .legend-item::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .legend-item.info {
+      color: #34d399;
+    }
+
+    .legend-item.debug {
+      color: #60a5fa;
+    }
+
+    .legend-item.error {
+      color: #f87171;
+    }
+
+    .console-output {
+      margin: 0;
+      padding: 14px;
+      overflow: auto;
+      color: #e2e8f0;
+      font-family: "JetBrains Mono", Consolas, "Courier New", monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .log-line {
+      min-height: 1.4em;
+      color: #e2e8f0;
+      word-break: break-word;
+    }
+
+    .log-line .prefix {
+      font-weight: 700;
+      margin-right: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .log-line.level-info .prefix {
+      color: #34d399;
+    }
+
+    .log-line.level-debug .prefix {
+      color: #60a5fa;
+    }
+
+    .log-line.level-error .prefix {
+      color: #f87171;
+    }
+
+    .log-line.level-error {
+      color: #fecaca;
+    }
+
+    .overlay-shell {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      display: grid;
+      place-items: center;
+    }
+
+    .overlay-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.7);
+      backdrop-filter: blur(5px);
+    }
+
+    .overlay-panel {
+      position: relative;
+      width: min(1160px, calc(100vw - 26px));
+      max-height: calc(100vh - 34px);
+      border-radius: var(--v2-radius-lg);
+      border: 1px solid var(--v2-border-strong);
+      background: linear-gradient(175deg, rgba(15, 23, 42, 0.97), rgba(2, 6, 23, 0.95));
+      box-shadow: 0 28px 48px rgba(2, 6, 23, 0.7);
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      overflow: hidden;
+    }
+
+    .overlay-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--v2-border-soft);
+      background: rgba(15, 23, 42, 0.82);
+    }
+
+    .overlay-head h3 {
+      margin: 0;
+      font-size: 15px;
+      color: #f8fafc;
+    }
+
+    .overlay-tabs {
+      display: flex;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--v2-border-soft);
+      background: rgba(15, 23, 42, 0.54);
+    }
+
+    .tab-btn {
+      min-height: 36px;
+      padding: 0 12px;
+      font-size: 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .tab-btn.active {
+      background: rgba(79, 70, 229, 0.82);
+      box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.75), 0 0 14px rgba(79, 70, 229, 0.52);
+    }
+
+    .overlay-body {
+      padding: 14px;
+      overflow: auto;
+      display: grid;
+      gap: 12px;
+    }
+
+    .config-pane {
+      display: none;
+      gap: 12px;
+    }
+
+    .config-pane.active {
+      display: grid;
+    }
+
+    .config-block {
+      border: 1px solid var(--v2-border-soft);
+      border-radius: var(--v2-radius-md);
+      background: rgba(2, 6, 23, 0.48);
       padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .config-block h4 {
+      margin: 0;
+      font-size: 13px;
+      color: #f8fafc;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(240px, 1fr));
+      gap: 10px;
+    }
+
+    .button-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(130px, 1fr));
+      gap: 8px;
+    }
+
+    .button-grid.button-grid-3 {
+      grid-template-columns: repeat(3, minmax(120px, 1fr));
+    }
+
+    @media (max-width: 1240px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+
+      .console-panel {
+        min-height: 320px;
+      }
+
+      .meta-grid {
+        grid-template-columns: repeat(2, minmax(150px, 1fr));
+      }
+
+      .quick-strip {
+        grid-template-columns: repeat(2, minmax(120px, 1fr));
+      }
+    }
+
+    @media (max-width: 900px) {
+      body {
+        padding: 10px;
+      }
+
+      .top-bar {
+        grid-template-columns: 1fr;
+      }
+
+      .status-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .btn-api {
+        justify-self: stretch;
+      }
+
+      .compose-row {
+        grid-template-columns: 1fr;
+      }
+
+      .compose-actions {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: none;
+      }
+
+      .control-row,
+      .grid-2,
+      .button-grid,
+      .button-grid.button-grid-3 {
+        grid-template-columns: 1fr;
+      }
+
+      .ptt-round {
+        min-height: 210px;
+        width: min(230px, 72%);
+        font-size: 16px;
+      }
+
+      .overlay-panel {
+        width: calc(100vw - 14px);
+        max-height: calc(100vh - 16px);
+      }
+    }
+  </style>
+  <style>
+    .quick-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      gap: 10px;
+      padding: 10px;
+      border-radius: var(--v2-radius-md);
+      border: 1px solid var(--v2-border-soft);
+      background: rgba(2, 6, 23, 0.52);
+    }
+
+    .quick-btn {
+      min-height: 52px;
+      padding: 6px 8px;
+      display: grid;
+      gap: 4px;
+      justify-items: center;
+      align-content: center;
+    }
+
+    .quick-btn .icon {
+      font-size: 15px;
+      line-height: 1;
+      opacity: 0.95;
+    }
+
+    .quick-btn .label {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .compose-card,
+    .control-row {
+      padding: 12px;
+      border-radius: var(--v2-radius-md);
+      border: 1px solid var(--v2-border-soft);
+      background: rgba(2, 6, 23, 0.52);
+    }
+
+    .compose-row {
+      display: grid;
+      grid-template-columns: minmax(280px, 1fr) 180px;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .compose-actions {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+    }
+
+    label {
+      font-size: 12px;
+      color: var(--v2-text-muted);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin: 0;
+    }
+
+    .mini {
+      font-size: 12px;
+      color: var(--v2-text-muted);
       line-height: 1.5;
     }
 
-    /* Switch 开关 */
+    .ptt-status-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 0 6px;
+    }
+
+    .ptt-status-line #asrPreviewText {
+      max-width: 72%;
+      text-align: right;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #statusText {
+      margin-top: 8px;
+      min-height: 18px;
+      text-align: center;
+    }
+
+    .control-row {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
     .switch-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-top: 4px;
+      gap: 14px;
+      padding: 4px 2px;
     }
 
     .switch-row .hint strong {
       display: block;
-      font-size: 14px;
+      font-size: 13px;
+      color: #e2e8f0;
       margin-bottom: 2px;
     }
 
     .switch-row .hint span {
       font-size: 12px;
-      color: var(--text-muted);
+      color: var(--v2-text-muted);
     }
 
     .switch {
       position: relative;
-      width: 44px;
-      height: 24px;
+      width: 48px;
+      height: 26px;
+      flex-shrink: 0;
     }
 
     .switch input {
       appearance: none;
+      -webkit-appearance: none;
       width: 100%;
       height: 100%;
       margin: 0;
-      border-radius: var(--radius-full);
-      background: #cbd5e1;
+      border-radius: 999px;
+      border: 1px solid var(--v2-border-soft);
+      background: rgba(100, 116, 139, 0.46);
       cursor: pointer;
-      transition: all 0.3s;
+      transition: background 0.2s ease;
     }
 
     .switch input:checked {
-      background: var(--success);
+      background: rgba(16, 185, 129, 0.9);
+      border-color: rgba(16, 185, 129, 0.9);
     }
 
     .switch input::after {
@@ -250,386 +792,779 @@
       width: 20px;
       height: 20px;
       border-radius: 50%;
-      background: #ffffff;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-      transition: transform 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+      background: #f8fafc;
+      transition: transform 0.2s ease;
+      box-shadow: 0 2px 8px rgba(2, 6, 23, 0.45);
     }
 
     .switch input:checked::after {
-      transform: translateX(20px);
-    }
-
-    /* 按钮组 */
-    .button-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      transform: translateX(22px);
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      height: 42px;
-      border-radius: 8px;
+      gap: 6px;
+      min-height: 40px;
       border: none;
-      font-weight: 500;
-      font-size: 14px;
+      border-radius: var(--v2-radius-sm);
+      font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s ease;
+      color: #f8fafc;
+      background: rgba(148, 163, 184, 0.12);
+      box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.28), 0 8px 16px rgba(2, 6, 23, 0.34);
+      backdrop-filter: blur(8px);
+      transition: transform 0.14s ease, box-shadow 0.16s ease, background 0.16s ease;
       user-select: none;
     }
 
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.44), 0 0 18px rgba(79, 70, 229, 0.5);
+    }
+
     .btn:active:not(:disabled) {
-      transform: scale(0.97);
+      transform: translateY(0);
     }
 
     .btn:disabled {
       opacity: 0.5;
       cursor: not-allowed;
+      box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.2);
     }
 
-    /* 具体按钮配色 */
+    .btn-ghost {
+      background: rgba(15, 23, 42, 0.48);
+    }
+
+    .btn-api {
+      justify-self: end;
+      min-width: 92px;
+    }
+
     .btn-light {
-      background: #f1f5f9;
-      color: #334155;
-    }
-
-    .btn-light:hover {
-      background: #e2e8f0;
-    }
-
-    .btn.start {
-      background: #ecfdf5;
-      color: #059669;
-      border: 1px solid #a7f3d0;
-    }
-
-    .btn.start:hover {
-      background: #d1fae5;
-    }
-
-    .btn.resume {
-      background: #eff6ff;
-      color: #2563eb;
-      border: 1px solid #bfdbfe;
-    }
-
-    .btn.resume:hover {
-      background: #dbeafe;
-    }
-
-    .btn.stop {
-      background: #fef2f2;
-      color: #dc2626;
-      border: 1px solid #fecaca;
-    }
-
-    .btn.stop:hover {
-      background: #fee2e2;
-    }
-
-    .btn.finish {
-      background: #f5f3ff;
-      color: #7c3aed;
-      border: 1px solid #ddd6fe;
-    }
-
-    .btn.finish:hover {
-      background: #ede9fe;
+      background: rgba(148, 163, 184, 0.2);
+      color: #f8fafc;
     }
 
     .btn-primary {
-      background: var(--primary);
-      color: #fff;
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.88), rgba(79, 70, 229, 0.68));
+      color: #f8fafc;
+      box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.45), 0 10px 22px rgba(79, 70, 229, 0.4);
     }
 
-    .btn-primary:hover {
-      background: var(--primary-hover);
+    .btn.start {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.84), rgba(5, 150, 105, 0.72));
+      color: #f8fafc;
+      box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.35), 0 10px 22px rgba(16, 185, 129, 0.33);
     }
 
-    .wide {
-      width: 100%;
+    .btn.resume {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.82), rgba(37, 99, 235, 0.65));
+      color: #f8fafc;
+      box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.38), 0 10px 22px rgba(37, 99, 235, 0.31);
     }
 
-    /* PTT 按住说话按钮 */
-    .ptt-row {
-      margin-top: 10px;
+    .btn.stop {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.88), rgba(220, 38, 38, 0.67));
+      color: #f8fafc;
+      box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.35), 0 10px 22px rgba(239, 68, 68, 0.3);
+    }
+
+    .btn.finish {
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.88), rgba(67, 56, 202, 0.68));
+      color: #f8fafc;
+      box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.45), 0 10px 22px rgba(79, 70, 229, 0.4);
     }
 
     .ptt-round {
-      width: 100%;
-      height: 64px;
-      border-radius: var(--radius-full);
-      font-size: 16px;
-      font-weight: 600;
-      color: white;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-      transition: all 0.2s;
+      width: min(258px, 72%);
+      min-height: 258px;
+      border-radius: 50%;
+      font-size: 18px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.4;
+      padding: 0 16px;
+      box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.45), 0 0 28px rgba(79, 70, 229, 0.4);
     }
 
-    /* 默认/松开状态 */
-    .ptt-round.start {
-      background: linear-gradient(135deg, #6366f1, #4f46e5);
-      border: none;
-    }
-
-    .ptt-round.start:hover {
-      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.3);
-      transform: translateY(-1px);
-    }
-
-    /* 录音状态 (动态红色涟漪) */
+    .ptt-stage.is-talking .ptt-round,
     .ptt-round.stop {
-      background: linear-gradient(135deg, #ef4444, #dc2626);
-      border: none;
-      animation: pulse-red 1.5s infinite;
+      box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.45), 0 0 36px rgba(239, 68, 68, 0.65);
+      animation: pulse-live 1.4s infinite ease-out;
     }
 
-    @keyframes pulse-red {
+    @keyframes pulse-live {
       0% {
-        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5);
+        transform: scale(1);
       }
 
-      70% {
-        box-shadow: 0 0 0 15px rgba(239, 68, 68, 0);
+      50% {
+        transform: scale(1.02);
       }
 
       100% {
-        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
-      }
-    }
-
-    /* 音量条 */
-    .meter-container {
-      background: #ffffff;
-      padding: 12px 16px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border-color);
-    }
-
-    .meter {
-      height: 6px;
-      border-radius: var(--radius-full);
-      background: #e2e8f0;
-      overflow: hidden;
-      margin-bottom: 8px;
-    }
-
-    .meter-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
-      transition: width 0.1s linear;
-    }
-
-    .mini {
-      font-size: 12px;
-      color: var(--text-muted);
-      line-height: 1.5;
-    }
-
-    /* 右侧区域 */
-    .banner {
-      padding: 12px 16px;
-      border-radius: var(--radius-md);
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
-      color: #166534;
-      font-size: 13px;
-      line-height: 1.6;
-      display: flex;
-      gap: 8px;
-      align-items: flex-start;
-    }
-
-    .banner::before {
-      content: "💡";
-    }
-
-    /* 终端输出区 */
-    .terminal-wrapper {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      border-radius: var(--radius-md);
-      background: #0f172a;
-      border: 1px solid #1e293b;
-      overflow: hidden;
-      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.2);
-    }
-
-    .terminal-header {
-      height: 32px;
-      background: #1e293b;
-      display: flex;
-      align-items: center;
-      padding: 0 16px;
-      gap: 6px;
-    }
-
-    .terminal-header .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-    }
-
-    .terminal-header .dot:nth-child(1) {
-      background: #ef4444;
-    }
-
-    .terminal-header .dot:nth-child(2) {
-      background: #f59e0b;
-    }
-
-    .terminal-header .dot:nth-child(3) {
-      background: #10b981;
-    }
-
-    pre {
-      margin: 0;
-      flex: 1;
-      overflow: auto;
-      color: #f8fafc;
-      padding: 20px;
-      white-space: pre-wrap;
-      word-break: break-word;
-      line-height: 1.7;
-      font-family: "JetBrains Mono", Consolas, "Courier New", monospace;
-      font-size: 14px;
-    }
-
-    /* 美化滚动条 */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 4px;
-    }
-
-    pre::-webkit-scrollbar-thumb {
-      background: #334155;
-    }
-
-    ::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
-    }
-
-    @media (max-width: 900px) {
-      .layout {
-        flex-direction: column;
-      }
-
-      .left {
-        width: 100%;
-        border-right: none;
-        border-bottom: 1px solid var(--border-color);
+        transform: scale(1);
       }
     }
   </style>
-</head>
+  <style>
+    :root {
+      --v2-bg-main: #edf3fb;
+      --v2-bg-deep: #f8fbff;
+      --v2-bg-card: #ffffff;
+      --v2-border-soft: #d7e2f0;
+      --v2-border-strong: #bccbdf;
+      --v2-text-main: #0f172a;
+      --v2-text-muted: #4f647d;
+      --v2-primary: #2563eb;
+      --v2-success: #059669;
+      --v2-danger: #dc2626;
+      --v2-warning: #d97706;
+      --v2-shadow: 0 16px 34px rgba(22, 59, 100, 0.08);
+    }
+
+    body {
+      color: var(--v2-text-main);
+      background:
+        radial-gradient(1200px 560px at -6% -24%, rgba(37, 99, 235, 0.2), transparent 58%),
+        radial-gradient(980px 520px at 106% -20%, rgba(20, 184, 166, 0.16), transparent 62%),
+        linear-gradient(180deg, #f6faff 0%, #eef4fb 52%, #e7eff9 100%);
+      font-family: "IBM Plex Sans", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    .top-bar {
+      border: 1px solid var(--v2-border-soft);
+      background: linear-gradient(150deg, #ffffff 0%, #f6faff 100%);
+      box-shadow: var(--v2-shadow);
+      backdrop-filter: none;
+    }
+
+    .top-title h1 {
+      color: #0f172a;
+      font-size: 22px;
+      font-weight: 680;
+    }
+
+    .top-title p {
+      color: var(--v2-text-muted);
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      text-transform: none;
+    }
+
+    .pill {
+      border: 1px solid var(--v2-border-soft);
+      background: linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
+      color: #1e293b;
+      font-weight: 650;
+    }
+
+    .dot {
+      background: #94a3b8;
+      box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.3);
+    }
+
+    .dot.ok {
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.26), 0 0 10px rgba(16, 185, 129, 0.28);
+    }
+
+    .dot.live {
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.28), 0 0 10px rgba(245, 158, 11, 0.26);
+    }
+
+    .main-card,
+    .console-panel {
+      border: 1px solid var(--v2-border-soft);
+      box-shadow: var(--v2-shadow);
+      backdrop-filter: none;
+    }
+
+    .main-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+    }
+
+    .main-head {
+      background: #f8fbff;
+      border: 1px solid var(--v2-border-soft);
+    }
+
+    .head-row h2,
+    .meta-chip strong,
+    .switch-row .hint strong {
+      color: #0f172a;
+    }
+
+    .meta-chip {
+      border: 1px solid var(--v2-border-soft);
+      background: #ffffff;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .ptt-deck {
+      border: 1px solid #cfe0f4;
+      background:
+        radial-gradient(560px 260px at 50% 0%, rgba(37, 99, 235, 0.14), transparent 72%),
+        linear-gradient(180deg, #f8fbff 0%, #f2f8ff 100%);
+    }
+
+    .ptt-stage {
+      filter: drop-shadow(0 0 calc(10px + var(--wave-energy) * 16px) rgba(37, 99, 235, 0.28));
+    }
+
+    .ptt-stage.is-live {
+      filter: drop-shadow(0 0 20px rgba(37, 99, 235, 0.32));
+    }
+
+    .ptt-wave path.wave-a {
+      stroke: rgba(13, 148, 136, 0.88);
+    }
+
+    .ptt-wave path.wave-b {
+      stroke: rgba(37, 99, 235, 0.74);
+    }
+
+    .ptt-wave path.wave-c {
+      stroke: rgba(100, 116, 139, 0.44);
+    }
+
+    .quick-strip,
+    .compose-card,
+    .control-row {
+      border: 1px solid var(--v2-border-soft);
+      background: #f8fbff;
+    }
+
+    label {
+      color: #4f647d;
+      letter-spacing: 0.02em;
+      text-transform: none;
+    }
+
+    .mini,
+    .switch-row .hint span {
+      color: var(--v2-text-muted);
+    }
+
+    #statusText {
+      color: #334155;
+    }
+
+    select,
+    input[type="text"],
+    textarea,
+    input[type="file"] {
+      border: 1px solid var(--v2-border-soft);
+      background: #ffffff;
+      color: #0f172a;
+    }
+
+    input[type="file"] {
+      background: #f8fbff;
+    }
+
+    select:focus,
+    input[type="text"]:focus,
+    textarea:focus,
+    input[type="file"]:focus {
+      border-color: rgba(37, 99, 235, 0.78);
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.24), 0 0 0 3px rgba(37, 99, 235, 0.18);
+    }
+
+    .checkbox-line input[type="checkbox"] {
+      border: 1px solid #9fb2ca;
+      background: #ffffff;
+    }
+
+    .checkbox-line input[type="checkbox"]:checked {
+      background: #10b981;
+      border-color: #10b981;
+    }
+
+    .checkbox-line input[type="checkbox"]:checked::after {
+      background: #ecfdf5;
+    }
+
+    .checkbox-line label {
+      color: #334155;
+    }
+
+    .switch input {
+      border: 1px solid #c3d3e8;
+      background: #d8e3f2;
+    }
+
+    .switch input:checked {
+      background: #10b981;
+      border-color: #10b981;
+    }
+
+    .switch input::after {
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(59, 84, 116, 0.22);
+    }
+
+    .btn {
+      color: #0f172a;
+      background: #ffffff;
+      box-shadow: inset 0 0 0 1px #cddbed, 0 6px 14px rgba(22, 59, 100, 0.1);
+      backdrop-filter: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      box-shadow: inset 0 0 0 1px #a9bfd8, 0 10px 20px rgba(22, 59, 100, 0.14);
+    }
+
+    .btn:disabled {
+      box-shadow: inset 0 0 0 1px #d7e2f0;
+    }
+
+    .btn-ghost {
+      background: #f3f8ff;
+    }
+
+    .btn-light {
+      background: #edf4ff;
+      color: #1e3a5f;
+    }
+
+    .btn-primary {
+      color: #ffffff;
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      box-shadow: inset 0 0 0 1px rgba(191, 219, 254, 0.4), 0 10px 18px rgba(37, 99, 235, 0.26);
+    }
+
+    .btn.start {
+      color: #ffffff;
+      background: linear-gradient(135deg, #22c55e, #059669);
+      box-shadow: inset 0 0 0 1px rgba(167, 243, 208, 0.45), 0 10px 18px rgba(5, 150, 105, 0.24);
+    }
+
+    .btn.resume {
+      color: #ffffff;
+      background: linear-gradient(135deg, #60a5fa, #2563eb);
+      box-shadow: inset 0 0 0 1px rgba(191, 219, 254, 0.45), 0 10px 18px rgba(37, 99, 235, 0.24);
+    }
+
+    .btn.stop {
+      color: #ffffff;
+      background: linear-gradient(135deg, #f87171, #dc2626);
+      box-shadow: inset 0 0 0 1px rgba(254, 202, 202, 0.5), 0 10px 18px rgba(220, 38, 38, 0.24);
+    }
+
+    .btn.finish {
+      color: #ffffff;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      box-shadow: inset 0 0 0 1px rgba(254, 240, 138, 0.48), 0 10px 18px rgba(217, 119, 6, 0.24);
+    }
+
+    .ptt-round {
+      box-shadow: inset 0 0 0 1px rgba(167, 191, 218, 0.65), 0 0 24px rgba(59, 130, 246, 0.25);
+    }
+
+    .ptt-stage.is-talking .ptt-round,
+    .ptt-round.stop {
+      box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.36), 0 0 30px rgba(239, 68, 68, 0.35);
+    }
+
+    .console-panel {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      background: linear-gradient(180deg, #f7fbff 0%, #eff5fd 100%);
+    }
+
+    .console-head {
+      border-bottom: 1px solid #cedded;
+      background: linear-gradient(180deg, #ffffff 0%, #f3f8ff 100%);
+      color: #1e3a5f;
+      letter-spacing: 0.02em;
+      text-transform: none;
+    }
+
+    .legend-item {
+      color: #607287;
+      font-size: 11px;
+    }
+
+    .legend-item.info {
+      color: #0d9488;
+    }
+
+    .legend-item.debug {
+      color: #2563eb;
+    }
+
+    .legend-item.error {
+      color: #dc2626;
+    }
+
+    .console-output {
+      color: #1f2937;
+      background: linear-gradient(180deg, #f9fcff 0%, #f1f7ff 100%);
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    .log-line {
+      min-height: 1.2em;
+      margin-bottom: 8px;
+      padding: 6px 10px 6px 12px;
+      border: 1px solid #d9e5f3;
+      border-left: 3px solid #94a3b8;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #334155;
+    }
+
+    .log-line .prefix {
+      margin-right: 8px;
+      font-size: 11px;
+      letter-spacing: 0.03em;
+    }
+
+    .log-line.level-info {
+      border-left-color: #0d9488;
+      background: #f0fdfa;
+      color: #134e4a;
+    }
+
+    .log-line.level-debug {
+      border-left-color: #2563eb;
+      background: #eff6ff;
+      color: #1e3a8a;
+    }
+
+    .log-line.level-error {
+      border-left-color: #dc2626;
+      background: #fef2f2;
+      color: #7f1d1d;
+    }
+
+    .log-line.level-info .prefix {
+      color: #0d9488;
+    }
+
+    .log-line.level-debug .prefix {
+      color: #2563eb;
+    }
+
+    .log-line.level-error .prefix {
+      color: #dc2626;
+    }
+
+    .overlay-backdrop {
+      background: rgba(15, 23, 42, 0.24);
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay-panel {
+      border: 1px solid #d7e2f0;
+      background: #ffffff;
+      box-shadow: 0 24px 44px rgba(33, 71, 112, 0.18);
+    }
+
+    .overlay-head {
+      border-bottom: 1px solid #d7e2f0;
+      background: #f4f8ff;
+    }
+
+    .overlay-head h3 {
+      color: #0f172a;
+    }
+
+    .overlay-tabs {
+      border-bottom: 1px solid #d7e2f0;
+      background: #f8fbff;
+    }
+
+    .tab-btn {
+      border: 1px solid #d7e2f0;
+      background: #ffffff;
+      color: #334155;
+    }
+
+    .tab-btn.active {
+      background: #dbeafe;
+      color: #1d4ed8;
+      box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.45);
+    }
+
+    .config-block {
+      border: 1px solid #d7e2f0;
+      background: #f8fbff;
+    }
+
+    .config-block h4 {
+      color: #0f172a;
+    }
+
+    .import-progress {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border: 1px solid #d7e2f0;
+      border-radius: 10px;
+      background: #f6fbff;
+      display: grid;
+      gap: 8px;
+    }
+
+    .import-progress-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .import-progress-top strong {
+      font-size: 12px;
+      color: #1e3a5f;
+      font-weight: 700;
+    }
+
+    .import-percent {
+      font-size: 12px;
+      color: #334155;
+      font-weight: 700;
+      min-width: 44px;
+      text-align: right;
+    }
+
+    .import-progress-track {
+      height: 8px;
+      width: 100%;
+      border-radius: 999px;
+      background: #dbe8f7;
+      overflow: hidden;
+    }
+
+    .import-progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b82f6 0%, #22c55e 100%);
+      transition: width 0.25s ease;
+    }
+  </style>
+  </head>
 
 <body>
-  <div class="app">
-    <div class="header">
-      <div>
-        <h1>Agent 控制面板</h1>
-        <p>基于本地 Python ASR 服务的智能语音终端</p>
+  <div class="monitor-shell">
+    <header class="top-bar">
+      <div class="top-title">
+        <h1>汇报AGENT工作台</h1>
+        <p>本地语音与汇报控制中心</p>
       </div>
-      <div class="status-group">
+      <div class="status-strip">
         <div class="pill"><span class="dot off" id="connDot"></span><span id="connPill">未连接</span></div>
         <div class="pill"><span class="dot off" id="listenDot"></span><span id="listenState">自动监听未开启</span></div>
         <div class="pill"><span class="dot off" id="micDot"></span><span id="micState">ASR 待机</span></div>
       </div>
-    </div>
+      <button class="btn btn-ghost btn-api" id="envConfigBtn">API配置</button>
+    </header>
 
-    <div class="layout">
-      <div class="left">
+    <main class="dashboard-grid">
+      <section class="main-card">
+        <div class="main-head">
+          <div class="head-row">
+            <h2>当前汇报会话</h2>
+            <div class="head-actions">
+              <button class="btn btn-light" id="openUploadCenterBtn">上传项目</button>
+              <button class="btn btn-primary" id="openNotesCenterBtn">编辑讲稿</button>
+            </div>
+          </div>
+          <div class="meta-grid">
+            <div class="meta-chip">
+              <span>当前项目</span>
+              <strong id="projectTitlePreview">未选择项目</strong>
+            </div>
+            <div class="meta-chip">
+              <span>页码预览</span>
+              <strong id="pagePreview">未加载</strong>
+            </div>
+            <div class="meta-chip">
+              <span>导入状态</span>
+              <strong id="importStatusText">尚未开始导入。</strong>
+            </div>
+            <div class="meta-chip">
+              <span>预览确认</span>
+              <strong id="projectReviewText">未加载预览确认信息。</strong>
+            </div>
+          </div>
+        </div>
 
-        <div class="section">
+        <div class="ptt-deck">
+          <div class="ptt-stage" id="pttStage">
+            <svg class="ptt-wave" id="pttWave" viewBox="0 0 320 320" aria-hidden="true">
+              <path id="pttWaveA" class="wave-a"></path>
+              <path id="pttWaveB" class="wave-b"></path>
+              <path id="pttWaveC" class="wave-c"></path>
+            </svg>
+            <button class="btn start ptt-round" id="pushTalkBtn">按住说话，松开发送</button>
+            <div class="meter-fill-legacy" id="meterFill"></div>
+          </div>
+          <div class="ptt-status-line">
+            <div class="mini" id="meterText">待机</div>
+            <div class="mini" id="asrPreviewText">最近识别：暂无</div>
+          </div>
+          <div class="mini" id="asrStatusText">建议将输入设备切至会议回采设备或 Stereo Mix。</div>
+        </div>
+
+        <div class="quick-strip">
+          <button class="btn start quick-btn" id="startDefenseBtn"><span class="icon">▶</span><span class="label">开始汇报</span></button>
+          <button class="btn resume quick-btn" id="resumeDefenseBtn"><span class="icon">⏯</span><span class="label">继续汇报</span></button>
+          <button class="btn stop quick-btn" id="stopBtn"><span class="icon">⏹</span><span class="label">停止输出</span></button>
+          <button class="btn finish quick-btn" id="finishBtn"><span class="icon">🎯</span><span class="label">进入答辩模式</span></button>
+        </div>
+
+        <div class="compose-card">
+          <div class="compose-row">
+            <div class="field">
+              <label for="input">文本指令输入</label>
+              <textarea id="input" placeholder="手动输入指令或问题，例如：解释一下这一页..."></textarea>
+            </div>
+            <div class="compose-actions">
+              <button class="btn btn-light" id="clearBtn">清空面板</button>
+              <button class="btn btn-primary" id="sendBtn">发送指令 (Ctrl+Enter)</button>
+            </div>
+          </div>
+          <div class="mini" id="statusText"></div>
+          <input id="threadId" type="hidden" value="web_user_001" />
+        </div>
+
+        <div class="control-row">
           <div class="field">
-            <label for="inputDevice">🎙️ 语音输入设备</label>
+            <label for="inputDevice">语音输入设备</label>
             <select id="inputDevice"></select>
           </div>
           <div class="switch-row">
             <div class="hint">
               <strong>连续自动监听</strong>
-              <span>打开后持续采集语音并追加到输入框</span>
+              <span>开启后持续采集语音并追加到输入框</span>
             </div>
             <label class="switch" aria-label="自动监听开关">
               <input type="checkbox" id="autoListenToggle" />
             </label>
           </div>
         </div>
+      </section>
 
-        <div class="section">
-          <label>⚡ 快捷干预指令</label>
-          <div class="button-grid">
-            <button class="btn start" id="startDefenseBtn">▶ 开始汇报</button>
-            <button class="btn resume" id="resumeDefenseBtn">⏯ 继续汇报</button>
-            <button class="btn stop" id="stopBtn">⏹ 停止输出</button>
-            <button class="btn finish" id="finishBtn">🎯 进入答辩模式</button>
+      <aside class="console-panel">
+        <div class="console-head">
+          <span>运行动态区</span>
+          <div class="console-legend">
+            <span class="legend-item debug">DEBUG</span>
+            <span class="legend-item info">INFO</span>
+            <span class="legend-item error">ERROR</span>
           </div>
         </div>
+        <div id="output" class="console-output"></div>
+      </aside>
+    </main>
+  </div>
 
-        <div class="section" style="background: transparent; border: none; padding: 0; box-shadow: none;">
-          <div class="ptt-row">
-            <button class="btn start ptt-round" id="pushTalkBtn">按住说话，松开发送</button>
-          </div>
+  <div class="overlay-shell" id="configCenterOverlay" hidden>
+    <div class="overlay-backdrop" id="configCenterBackdrop"></div>
+    <section class="overlay-panel" role="dialog" aria-modal="true" aria-label="配置中心">
+      <header class="overlay-head">
+        <h3>配置中心</h3>
+        <button class="btn btn-light" id="closeConfigCenterBtn">关闭</button>
+      </header>
 
-          <div class="meter-container" style="margin-top: 12px;">
-            <div class="meter">
-              <div class="meter-fill" id="meterFill"></div>
-            </div>
-            <div style="display: flex; justify-content: space-between;">
-              <div class="mini" id="meterText">待机</div>
-              <div class="mini" id="asrPreviewText"
-                style="text-align: right; max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                最近识别：暂无</div>
-            </div>
-            <div class="mini" id="asrStatusText" style="margin-top: 6px; color: #94a3b8;">建议将输入设备切至会议回采设备或 Stereo Mix。
-            </div>
-          </div>
-        </div>
-
-        <input id="threadId" type="hidden" value="web_user_001" />
-
-        <div class="section">
-          <div class="field" style="margin-bottom: 12px;">
-            <label for="input">💬 文本指令输入</label>
-            <textarea id="input" placeholder="手动输入指令或问题，例如：解释一下这一页..."></textarea>
-          </div>
-          <div class="button-grid">
-            <button class="btn btn-light" id="clearBtn">清空面板</button>
-            <button class="btn btn-primary" id="sendBtn">发送指令 (Ctrl+Enter)</button>
-          </div>
-          <div class="mini" id="statusText" style="margin-top: 8px; text-align: center;"></div>
-        </div>
-
+      <div class="overlay-tabs">
+        <button class="btn tab-btn active" id="configTabImportBtn">内容工作区</button>
+        <button class="btn tab-btn" id="configTabReviewBtn">讲稿预览确认</button>
       </div>
 
-      <div class="right">
-        <div class="banner">
-          推荐用法：自动监听模式适合连续收集语音。使用“按住说话”会先停止当前 TTS 并开始监听，松开后自动发送对话内容给 Agent。
-        </div>
-
-        <div class="terminal-wrapper">
-          <div class="terminal-header">
-            <div class="dot"></div>
-            <div class="dot"></div>
-            <div class="dot"></div>
+      <div class="overlay-body">
+        <section class="config-pane active" id="configImportPanel">
+          <div class="config-block">
+            <h4>项目与导入</h4>
+            <div class="grid-2">
+              <div class="field">
+                <label for="projectSelect">当前项目</label>
+                <select id="projectSelect"></select>
+              </div>
+              <div class="field">
+                <label for="newProjectName">新建项目</label>
+                <input type="text" id="newProjectName" placeholder="例如：我的毕业答辩 2026" />
+              </div>
+            </div>
+            <div class="button-grid">
+              <button class="btn btn-light" id="refreshProjectsBtn">刷新项目</button>
+              <button class="btn btn-primary" id="activateProjectBtn">设为当前汇报项目</button>
+              <button class="btn btn-primary" id="createProjectBtn">新建项目</button>
+              <button class="btn btn-light" id="loadReviewBtn">加载预览确认</button>
+            </div>
           </div>
-          <pre id="output"></pre>
-        </div>
+
+          <div class="config-block">
+            <h4>内容工作区</h4>
+            <div class="field">
+              <label for="renderMode">PPT 导入模式</label>
+              <select id="renderMode">
+                <option value="fidelity" selected>高保真原图（默认，推荐）</option>
+                <option value="structured">结构化重排（更稳）</option>
+              </select>
+              <div class="mini">高保真会优先使用 PowerPoint 原生导出整页图片展示；若导出失败会自动回退。</div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="pptUpload">上传 PPT（.pptx）</label>
+                <input type="file" id="pptUpload" accept=".pptx" />
+              </div>
+              <div class="field">
+                <label for="materialsUpload">辅助资料（md/txt/pdf/docx/xlsx）</label>
+                <input type="file" id="materialsUpload" multiple accept=".md,.txt,.pdf,.docx,.xlsx,.xlsm,.xltx,.xltm" />
+              </div>
+            </div>
+
+            <div class="checkbox-line">
+              <input type="checkbox" id="activateAfterImport" checked />
+              <label for="activateAfterImport">导入完成后自动激活为当前汇报项目</label>
+            </div>
+
+            <div class="button-grid">
+              <button class="btn start" id="importContentBtn">上传并开始导入</button>
+              <button class="btn btn-light" id="pollImportBtn">刷新导入进度</button>
+            </div>
+            <div class="import-progress" id="importProgressWrap">
+              <div class="import-progress-top">
+                <strong id="importPhaseText">等待导入</strong>
+                <span class="import-percent" id="importPercentText">0%</span>
+              </div>
+              <div class="import-progress-track">
+                <div class="import-progress-bar" id="importProgressBar"></div>
+              </div>
+              <div class="mini" id="importDetailText">选择 PPT 文件后点击“上传并开始导入”。</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="config-pane" id="configReviewPanel">
+          <div class="config-block">
+            <h4>讲稿预览确认（开讲前必做）</h4>
+            <div class="field">
+              <label for="reviewPageSelect">页码</label>
+              <select id="reviewPageSelect"></select>
+            </div>
+            <div class="field">
+              <label for="reviewNotesEditor">speaker-notes（可编辑）</label>
+              <textarea id="reviewNotesEditor" placeholder="加载某一页后可在此编辑讲稿"></textarea>
+            </div>
+            <div class="button-grid button-grid-3">
+              <button class="btn btn-primary" id="saveNotesBtn">保存本页讲稿</button>
+              <button class="btn start" id="confirmPageBtn">确认本页</button>
+              <button class="btn finish" id="confirmAllPagesBtn">全部确认</button>
+            </div>
+            <div class="mini" id="reviewHintText">提示：只有全部页面确认后，系统才允许“开始汇报”。</div>
+          </div>
+        </section>
       </div>
-    </div>
+    </section>
   </div>
 
   <script>
@@ -656,6 +1591,47 @@
     const asrPreviewText = document.getElementById('asrPreviewText');
     const statusText = document.getElementById('statusText');
     const asrStatusText = document.getElementById('asrStatusText');
+    const envConfigBtn = document.getElementById('envConfigBtn');
+    const projectSelect = document.getElementById('projectSelect');
+    const refreshProjectsBtn = document.getElementById('refreshProjectsBtn');
+    const activateProjectBtn = document.getElementById('activateProjectBtn');
+    const newProjectName = document.getElementById('newProjectName');
+    const createProjectBtn = document.getElementById('createProjectBtn');
+    const loadReviewBtn = document.getElementById('loadReviewBtn');
+    const renderModeEl = document.getElementById('renderMode');
+    const pptUploadEl = document.getElementById('pptUpload');
+    const materialsUploadEl = document.getElementById('materialsUpload');
+    const activateAfterImportEl = document.getElementById('activateAfterImport');
+    const importContentBtn = document.getElementById('importContentBtn');
+    const pollImportBtn = document.getElementById('pollImportBtn');
+    const importStatusText = document.getElementById('importStatusText');
+    const importProgressWrap = document.getElementById('importProgressWrap');
+    const importPhaseText = document.getElementById('importPhaseText');
+    const importPercentText = document.getElementById('importPercentText');
+    const importProgressBar = document.getElementById('importProgressBar');
+    const importDetailText = document.getElementById('importDetailText');
+    const projectReviewText = document.getElementById('projectReviewText');
+    const reviewPageSelect = document.getElementById('reviewPageSelect');
+    const reviewNotesEditor = document.getElementById('reviewNotesEditor');
+    const saveNotesBtn = document.getElementById('saveNotesBtn');
+    const confirmPageBtn = document.getElementById('confirmPageBtn');
+    const confirmAllPagesBtn = document.getElementById('confirmAllPagesBtn');
+    const reviewHintText = document.getElementById('reviewHintText');
+    const projectTitlePreview = document.getElementById('projectTitlePreview');
+    const pagePreview = document.getElementById('pagePreview');
+    const pttStage = document.getElementById('pttStage');
+    const pttWaveA = document.getElementById('pttWaveA');
+    const pttWaveB = document.getElementById('pttWaveB');
+    const pttWaveC = document.getElementById('pttWaveC');
+    const openUploadCenterBtn = document.getElementById('openUploadCenterBtn');
+    const openNotesCenterBtn = document.getElementById('openNotesCenterBtn');
+    const configCenterOverlay = document.getElementById('configCenterOverlay');
+    const configCenterBackdrop = document.getElementById('configCenterBackdrop');
+    const closeConfigCenterBtn = document.getElementById('closeConfigCenterBtn');
+    const configTabImportBtn = document.getElementById('configTabImportBtn');
+    const configTabReviewBtn = document.getElementById('configTabReviewBtn');
+    const configImportPanel = document.getElementById('configImportPanel');
+    const configReviewPanel = document.getElementById('configReviewPanel');
 
     const API_BASE = window.location.origin;
     let abortController = null;
@@ -666,10 +1642,150 @@
     let pushToTalkBuffer = '';
     let spacePressActive = false;
     let presentationLocked = false;
+    let reviewGateLocked = true;
+    let currentImportTaskId = '';
+    let currentProjectId = '';
+    let reviewPageMap = new Map();
+    let envConfigOverlay = null;
+    let consoleRawText = '';
+    let waveLevel = 0;
+    let waveTick = 0;
+    let waveAnimHandle = 0;
+    let configCenterMode = 'import';
+
+    function classifyConsoleLevel(lineText) {
+      const line = String(lineText || '');
+      const lower = line.toLowerCase();
+      if (lower.includes('[error]') || lower.includes('error:')) return 'error';
+      if (lower.includes('[debug]')) return 'debug';
+      if (lower.includes('[info]') || lower.includes('[action]')) return 'info';
+      return 'plain';
+    }
+
+    function createConsoleLineNode(lineText) {
+      const line = String(lineText ?? '');
+      const row = document.createElement('div');
+      const level = classifyConsoleLevel(line);
+      row.className = `log-line level-${level}`;
+      if (!line.length) {
+        row.textContent = ' ';
+        return row;
+      }
+      const prefixMatch = line.match(/^(\s*\[(?:DEBUG|debug|INFO|info|ERROR|error|Action)\])\s*(.*)$/);
+      if (prefixMatch) {
+        const prefix = document.createElement('span');
+        prefix.className = 'prefix';
+        prefix.textContent = prefixMatch[1];
+        const content = document.createElement('span');
+        content.className = 'content';
+        content.textContent = prefixMatch[2];
+        row.appendChild(prefix);
+        row.appendChild(content);
+        return row;
+      }
+      row.textContent = line;
+      return row;
+    }
+
+    function renderConsoleBuffer() {
+      const lines = String(consoleRawText || '').split('\n');
+      const frag = document.createDocumentFragment();
+      for (const line of lines) {
+        frag.appendChild(createConsoleLineNode(line));
+      }
+      outputEl.replaceChildren(frag);
+      outputEl.scrollTop = outputEl.scrollHeight;
+    }
 
     function appendOut(text) {
-      outputEl.textContent += text;
-      outputEl.scrollTop = outputEl.scrollHeight;
+      const chunk = String(text ?? '');
+      if (!chunk) return;
+      consoleRawText += chunk;
+      if (consoleRawText.length > 160000) {
+        consoleRawText = consoleRawText.slice(-160000);
+        const firstBreak = consoleRawText.indexOf('\n');
+        if (firstBreak > 0) {
+          consoleRawText = consoleRawText.slice(firstBreak + 1);
+        }
+      }
+      renderConsoleBuffer();
+    }
+
+    function updateProjectPagePreview() {
+      if (projectTitlePreview) {
+        const selected = projectSelect && projectSelect.selectedOptions ? projectSelect.selectedOptions[0] : null;
+        const text = selected ? String(selected.textContent || '').replace(/^⭐/, '').trim() : '';
+        projectTitlePreview.textContent = text || '未选择项目';
+      }
+      if (pagePreview) {
+        const pageValue = Number(reviewPageSelect?.value || 0);
+        const optionsCount = Array.from(reviewPageSelect?.options || []).filter((opt) => String(opt.value || '').trim()).length;
+        pagePreview.textContent = pageValue > 0 ? `第 ${pageValue} 页 / ${optionsCount || '-'}` : '未加载';
+      }
+    }
+
+    function setConfigCenterTab(mode = 'import') {
+      configCenterMode = mode === 'review' ? 'review' : 'import';
+      const showImport = configCenterMode === 'import';
+      if (configImportPanel) configImportPanel.classList.toggle('active', showImport);
+      if (configReviewPanel) configReviewPanel.classList.toggle('active', !showImport);
+      if (configTabImportBtn) configTabImportBtn.classList.toggle('active', showImport);
+      if (configTabReviewBtn) configTabReviewBtn.classList.toggle('active', !showImport);
+    }
+
+    function openConfigCenter(mode = 'import') {
+      if (!configCenterOverlay) return;
+      setConfigCenterTab(mode);
+      configCenterOverlay.hidden = false;
+      document.body.classList.add('overlay-open');
+      if (mode === 'review' && selectedProjectId()) {
+        loadReviewPages(selectedProjectId());
+      }
+    }
+
+    function closeConfigCenter() {
+      if (!configCenterOverlay) return;
+      configCenterOverlay.hidden = true;
+      document.body.classList.remove('overlay-open');
+    }
+
+    function buildWaveRingPath(radius, amplitude, frequency, phase, points = 80) {
+      const cx = 160;
+      const cy = 160;
+      let d = '';
+      for (let i = 0; i <= points; i += 1) {
+        const t = (i / points) * Math.PI * 2;
+        const wobble = Math.sin(t * frequency + phase) * amplitude + Math.cos(t * (frequency * 0.5) + phase * 0.72) * (amplitude * 0.34);
+        const r = radius + wobble;
+        const x = cx + Math.cos(t) * r;
+        const y = cy + Math.sin(t) * r;
+        d += `${i === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)} `;
+      }
+      return `${d}Z`;
+    }
+
+    function renderWaveFrame() {
+      waveTick += 0.06;
+      const base = Math.max(0, Math.min(1, waveLevel));
+      const liveBoost = pushToTalkActive ? 0.35 : (autoListeningEnabled ? 0.15 : 0);
+      const energy = Math.max(base, liveBoost);
+      const ampA = 3 + energy * 14;
+      const ampB = 2 + energy * 10;
+      const ampC = 1.5 + energy * 7;
+      if (pttWaveA) pttWaveA.setAttribute('d', buildWaveRingPath(108, ampA, 4.2, waveTick, 82));
+      if (pttWaveB) pttWaveB.setAttribute('d', buildWaveRingPath(94, ampB, 5.4, waveTick + 1.3, 82));
+      if (pttWaveC) pttWaveC.setAttribute('d', buildWaveRingPath(80, ampC, 6.5, waveTick + 2.1, 82));
+      if (pttStage) {
+        pttStage.style.setProperty('--wave-energy', String(energy.toFixed(3)));
+        pttStage.classList.toggle('is-live', energy > 0.04);
+      }
+      waveLevel = Math.max(0, waveLevel * 0.9 - 0.0025);
+      waveAnimHandle = window.requestAnimationFrame(renderWaveFrame);
+    }
+
+    function ensureWaveAnimation() {
+      if (waveAnimHandle) return;
+      waveAnimHandle = window.requestAnimationFrame(renderWaveFrame);
     }
 
     function appendRecognizedText(text) {
@@ -710,19 +1826,509 @@
 
     function setMeter(level) {
       const pct = Math.max(0, Math.min(1, level || 0));
-      meterFill.style.width = `${Math.round(pct * 100)}%`;
+      if (meterFill) meterFill.style.width = `${Math.round(pct * 100)}%`;
+      waveLevel = Math.max(waveLevel, pct);
       meterText.textContent = pct > 0.02 ? `输入活跃 ${Math.round(pct * 100)}%` : '待机';
     }
 
     function resetPushToTalkButton() {
       pushTalkBtn.innerHTML = '按住说话，松开发送';
       pushTalkBtn.className = 'btn start ptt-round';
+      if (pttStage) pttStage.classList.remove('is-talking');
     }
 
     function setPresentationLocked(locked) {
       presentationLocked = !!locked;
-      startDefenseBtn.disabled = presentationLocked;
-      resumeDefenseBtn.disabled = presentationLocked;
+      const disabled = presentationLocked || reviewGateLocked;
+      startDefenseBtn.disabled = disabled;
+      resumeDefenseBtn.disabled = disabled;
+    }
+
+    function setReviewGateLocked(locked) {
+      reviewGateLocked = !!locked;
+      const disabled = presentationLocked || reviewGateLocked;
+      startDefenseBtn.disabled = disabled;
+      resumeDefenseBtn.disabled = disabled;
+    }
+
+    function setImportStatus(text) {
+      importStatusText.textContent = text || '';
+    }
+
+    function formatBytes(bytes) {
+      const value = Number(bytes || 0);
+      if (!Number.isFinite(value) || value <= 0) return '0 B';
+      if (value < 1024) return `${Math.round(value)} B`;
+      if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
+      if (value < 1024 * 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+      return `${(value / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+    }
+
+    function clampPercent(value) {
+      const n = Number(value || 0);
+      if (!Number.isFinite(n)) return 0;
+      return Math.max(0, Math.min(100, n));
+    }
+
+    function setImportProgress(percent = 0, phase = '处理中', detail = '') {
+      const pct = Math.round(clampPercent(percent));
+      if (importProgressWrap) importProgressWrap.hidden = false;
+      if (importPhaseText) importPhaseText.textContent = phase || '处理中';
+      if (importPercentText) importPercentText.textContent = `${pct}%`;
+      if (importProgressBar) importProgressBar.style.width = `${pct}%`;
+      if (importDetailText) importDetailText.textContent = detail || '';
+    }
+
+    function setImportButtonsBusy(busy, busyLabel = '上传中...') {
+      if (!importContentBtn) return;
+      if (!importContentBtn.dataset.idleText) {
+        importContentBtn.dataset.idleText = importContentBtn.textContent || '上传并开始导入';
+      }
+      importContentBtn.disabled = !!busy;
+      if (pollImportBtn) pollImportBtn.disabled = !!busy;
+      importContentBtn.textContent = busy ? busyLabel : importContentBtn.dataset.idleText;
+    }
+
+    function importStageLabel(stage) {
+      switch (String(stage || '').trim()) {
+        case 'queued':
+          return '排队中';
+        case 'parsing_ppt':
+          return '解析 PPT';
+        case 'indexing_materials':
+          return '处理辅助资料';
+        case 'activating':
+          return '同步展示页';
+        case 'completed':
+          return '导入完成';
+        case 'failed':
+          return '导入失败';
+        default:
+          return stage ? String(stage) : '处理中';
+      }
+    }
+
+    function importTaskProgressToUI(progress) {
+      const p = Math.max(0, Math.min(1, Number(progress || 0)));
+      return 35 + p * 65;
+    }
+
+    async function uploadImportFormData(formData, onProgress) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `${API_BASE}/content/import`, true);
+        xhr.responseType = 'json';
+        xhr.timeout = 0;
+
+        xhr.upload.onprogress = (evt) => {
+          if (typeof onProgress !== 'function') return;
+          if (evt.lengthComputable && evt.total > 0) {
+            onProgress({
+              ratio: evt.loaded / evt.total,
+              loaded: evt.loaded,
+              total: evt.total,
+            });
+            return;
+          }
+          onProgress({ ratio: null, loaded: evt.loaded, total: 0 });
+        };
+
+        xhr.onload = () => {
+          let data = xhr.response;
+          if (!data) {
+            try {
+              data = JSON.parse(xhr.responseText || '{}');
+            } catch {
+              data = {};
+            }
+          }
+          resolve({
+            ok: xhr.status >= 200 && xhr.status < 300,
+            status: xhr.status,
+            data,
+          });
+        };
+
+        xhr.onerror = () => reject(new Error('网络错误，上传失败。'));
+        xhr.onabort = () => reject(new Error('上传已取消。'));
+        xhr.ontimeout = () => reject(new Error('上传超时，请重试。'));
+        xhr.send(formData);
+      });
+    }
+
+    function selectedProjectId() {
+      return String(projectSelect?.value || '').trim();
+    }
+
+    function applyReviewSummary(review) {
+      if (!review) {
+        setReviewGateLocked(true);
+        projectReviewText.textContent = '未加载预览确认信息。';
+        reviewHintText.textContent = '提示：只有全部页面确认后，系统才允许“开始汇报”。';
+        updateProjectPagePreview();
+        return;
+      }
+      const total = Number(review.total_pages || 0);
+      const confirmed = Number(review.confirmed_pages || 0);
+      const reviewed = !!review.reviewed;
+      projectReviewText.textContent = `预览确认进度：${confirmed}/${total} 页${reviewed ? '（已解锁开讲）' : '（未解锁）'}`;
+      reviewHintText.textContent = reviewed
+        ? '全部页面已确认，可以开始汇报。'
+        : '请继续确认剩余页面，确认完成后才可开讲。';
+      setReviewGateLocked(!reviewed);
+      updateProjectPagePreview();
+    }
+
+    function renderReviewPageOptions() {
+      const pages = Array.from(reviewPageMap.values()).sort((a, b) => Number(a.page_num) - Number(b.page_num));
+      reviewPageSelect.innerHTML = '';
+      if (!pages.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = '暂无可确认页面';
+        reviewPageSelect.appendChild(opt);
+        reviewNotesEditor.value = '';
+        updateProjectPagePreview();
+        return;
+      }
+      for (const p of pages) {
+        const opt = document.createElement('option');
+        opt.value = String(p.page_num);
+        opt.textContent = `第 ${p.page_num} 页 ${p.confirmed ? '✅' : '⬜'} ${p.title || ''}`;
+        reviewPageSelect.appendChild(opt);
+      }
+      if (!reviewPageSelect.value) {
+        reviewPageSelect.value = String(pages[0].page_num);
+      }
+      applySelectedReviewPage();
+      updateProjectPagePreview();
+    }
+
+    function applySelectedReviewPage() {
+      const pageNum = Number(reviewPageSelect.value || 0);
+      const item = reviewPageMap.get(pageNum);
+      if (!item) {
+        reviewNotesEditor.value = '';
+        updateProjectPagePreview();
+        return;
+      }
+      reviewNotesEditor.value = String(item.notes || '');
+      updateProjectPagePreview();
+    }
+
+    async function loadProjects(preferredProjectId = '') {
+      try {
+        const resp = await fetch(`${API_BASE}/content/projects`);
+        const data = await resp.json();
+        const projects = Array.isArray(data.projects) ? data.projects : [];
+        projectSelect.innerHTML = '';
+        if (!projects.length) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = '暂无项目，请先新建项目';
+          projectSelect.appendChild(opt);
+          currentProjectId = '';
+          setReviewGateLocked(true);
+          updateProjectPagePreview();
+          return;
+        }
+
+        for (const p of projects) {
+          const opt = document.createElement('option');
+          opt.value = String(p.id);
+          const reviewed = Number(p.reviewed || 0) === 1 ? '已确认' : '未确认';
+          const active = Number(p.active || 0) === 1 ? '⭐' : '';
+          opt.textContent = `${active}${p.name} (${reviewed}, ${p.total_pages || 0}页)`;
+          projectSelect.appendChild(opt);
+        }
+
+        const active = projects.find((x) => Number(x.active || 0) === 1);
+        const target = preferredProjectId || (active ? String(active.id) : String(projects[0].id));
+        projectSelect.value = target;
+        currentProjectId = target;
+        updateProjectPagePreview();
+      } catch (err) {
+        setStatus(`读取项目列表失败：${String(err)}`);
+      }
+    }
+
+    async function createProject() {
+      const name = String(newProjectName.value || '').trim();
+      try {
+        const resp = await fetch(`${API_BASE}/content/projects`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name })
+        });
+        const data = await resp.json();
+        if (!resp.ok || data.status !== 'success') {
+          throw new Error(data.detail || data.message || JSON.stringify(data));
+        }
+        newProjectName.value = '';
+        const pid = String(data.project?.id || '');
+        await loadProjects(pid);
+        setStatus(`项目已创建：${data.project?.name || pid}`);
+      } catch (err) {
+        setStatus(`新建项目失败：${String(err)}`);
+      }
+    }
+
+    async function activateProject() {
+      const pid = selectedProjectId();
+      if (!pid) {
+        setStatus('请先选择项目。');
+        return;
+      }
+      try {
+        const resp = await fetch(`${API_BASE}/content/projects/${encodeURIComponent(pid)}/activate`, {
+          method: 'POST'
+        });
+        const data = await resp.json();
+        if (!resp.ok || data.status !== 'success') {
+          throw new Error(data.detail || data.message || JSON.stringify(data));
+        }
+        currentProjectId = pid;
+        setStatus('已激活项目，汇报页会读取该项目内容。');
+        await loadReviewPages(pid);
+        await loadProjects(pid);
+      } catch (err) {
+        setStatus(`激活项目失败：${String(err)}`);
+      }
+    }
+
+    async function importContentPackage() {
+      const pid = selectedProjectId();
+      if (!pid) {
+        setStatus('请先创建或选择项目。');
+        return;
+      }
+      if (!pptUploadEl.files || !pptUploadEl.files.length) {
+        setStatus('请先选择 .pptx 文件。');
+        return;
+      }
+      const pptFile = pptUploadEl.files[0];
+      const materials = Array.from(materialsUploadEl.files || []);
+      const fd = new FormData();
+      fd.append('project_id', pid);
+      fd.append('render_mode', String(renderModeEl.value || 'fidelity'));
+      fd.append('activate', activateAfterImportEl.checked ? 'true' : 'false');
+      fd.append('ppt_file', pptFile, pptFile.name);
+      for (const f of materials) {
+        fd.append('material_files', f, f.name);
+      }
+
+      setImportButtonsBusy(true, '上传中...');
+      const totalUploadBytes =
+        Number(pptFile.size || 0) + materials.reduce((sum, f) => sum + Number(f.size || 0), 0);
+      setImportProgress(
+        2,
+        '准备上传',
+        `PPT ${formatBytes(pptFile.size || 0)}，辅助资料 ${materials.length} 个，共 ${formatBytes(totalUploadBytes)}。`
+      );
+      setImportStatus('正在上传文件并创建导入任务...');
+      try {
+        const uploadResp = await uploadImportFormData(fd, (payload) => {
+          const ratio = typeof payload?.ratio === 'number' ? payload.ratio : null;
+          const loaded = Number(payload?.loaded || 0);
+          const total = Number(payload?.total || 0);
+          if (ratio !== null) {
+            const pct = 5 + ratio * 25;
+            setImportProgress(
+              pct,
+              '上传文件',
+              `已上传 ${formatBytes(loaded)} / ${formatBytes(total)}`
+            );
+            return;
+          }
+          setImportProgress(16, '上传文件', `已上传 ${formatBytes(loaded)}`);
+        });
+
+        const data = uploadResp.data || {};
+        if (!uploadResp.ok || data.status !== 'success') {
+          throw new Error(data.detail || data.message || JSON.stringify(data));
+        }
+        currentImportTaskId = String(data.task_id || '');
+        currentProjectId = pid;
+        setImportButtonsBusy(true, '导入中...');
+        setImportProgress(35, '任务已创建', `任务ID：${currentImportTaskId}`);
+        setImportStatus(`导入任务已创建：${currentImportTaskId}`);
+        await pollImportStatus({ autoLoop: true });
+      } catch (err) {
+        setImportProgress(100, '导入失败', String(err));
+        setImportStatus(`导入失败：${String(err)}`);
+      } finally {
+        setImportButtonsBusy(false);
+      }
+    }
+
+    async function pollImportStatus(options = {}) {
+      const { autoLoop = false } = options;
+      const tid = String(currentImportTaskId || '').trim();
+      if (!tid) {
+        setStatus('当前没有导入任务。');
+        return;
+      }
+      try {
+        while (true) {
+          const resp = await fetch(`${API_BASE}/content/import/${encodeURIComponent(tid)}`);
+          const data = await resp.json();
+          const task = data.task || {};
+          if (!resp.ok) {
+            throw new Error(task.detail || JSON.stringify(data));
+          }
+
+          const progressRaw = Math.max(0, Math.min(1, Number(task.progress || 0)));
+          const progressPct = Math.round(progressRaw * 100);
+          const status = String(task.status || '').trim();
+          const stage = String(task.stage || '').trim();
+          const detail = String(task.error || task.message || '').trim();
+
+          setImportProgress(importTaskProgressToUI(progressRaw), importStageLabel(stage), detail);
+          setImportStatus(`[${status || '-'}] ${progressPct}% · ${stage || '-'} · ${task.message || ''}`);
+
+          if (task.error) {
+            setStatus(`导入错误：${task.error}`);
+          }
+
+          if (status === 'succeeded') {
+            const warnings = Array.isArray(task.report?.warnings) ? task.report.warnings : [];
+            const hint = warnings.length
+              ? `导入完成（${warnings.length} 条提示），请进入“讲稿预览确认”。`
+              : '导入完成，请进入“讲稿预览确认”逐页确认。';
+            setImportProgress(100, '导入完成', hint);
+            if (task.project_id) {
+              currentProjectId = String(task.project_id);
+            }
+            await loadProjects(currentProjectId);
+            await loadReviewPages(currentProjectId);
+            return;
+          }
+
+          if (status === 'failed') {
+            setImportProgress(100, '导入失败', detail || '请检查日志后重试。');
+            return;
+          }
+
+          if (!autoLoop || (status !== 'running' && status !== 'pending')) {
+            return;
+          }
+
+          await new Promise((resolve) => window.setTimeout(resolve, 1200));
+        }
+      } catch (err) {
+        setImportProgress(100, '读取进度失败', String(err));
+        setImportStatus(`读取导入进度失败：${String(err)}`);
+      }
+    }
+
+    async function loadReviewPages(projectId = '') {
+      const pid = String(projectId || selectedProjectId() || '').trim();
+      if (!pid) {
+        setStatus('请先选择项目。');
+        return;
+      }
+      try {
+        const resp = await fetch(`${API_BASE}/content/review/${encodeURIComponent(pid)}/pages`);
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail || JSON.stringify(data));
+        }
+        currentProjectId = pid;
+        reviewPageMap = new Map();
+        for (const item of (data.pages || [])) {
+          reviewPageMap.set(Number(item.page_num), item);
+        }
+        renderReviewPageOptions();
+        applyReviewSummary(data.review);
+      } catch (err) {
+        setStatus(`加载预览确认失败：${String(err)}`);
+      }
+    }
+
+    async function saveCurrentPageNotes() {
+      const pid = currentProjectId || selectedProjectId();
+      const page = Number(reviewPageSelect.value || 0);
+      if (!pid || page <= 0) {
+        setStatus('请先选择项目并加载页面。');
+        return;
+      }
+      const notes = String(reviewNotesEditor.value || '');
+      try {
+        const resp = await fetch(`${API_BASE}/content/review/${encodeURIComponent(pid)}/pages/${page}/notes`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ notes }),
+        });
+        const data = await resp.json();
+        if (!resp.ok || data.status !== 'success') {
+          throw new Error(data.detail || data.message || JSON.stringify(data));
+        }
+        const oldItem = reviewPageMap.get(page) || {};
+        oldItem.notes = notes;
+        oldItem.confirmed = false;
+        reviewPageMap.set(page, oldItem);
+        renderReviewPageOptions();
+        applyReviewSummary(data.review);
+        setStatus(`第 ${page} 页讲稿已保存，需重新确认该页。`);
+      } catch (err) {
+        setStatus(`保存讲稿失败：${String(err)}`);
+      }
+    }
+
+    async function confirmCurrentPage() {
+      const pid = currentProjectId || selectedProjectId();
+      const page = Number(reviewPageSelect.value || 0);
+      if (!pid || page <= 0) {
+        setStatus('请先选择项目并加载页面。');
+        return;
+      }
+      try {
+        const resp = await fetch(`${API_BASE}/content/review/${encodeURIComponent(pid)}/confirm`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ page, confirmed: true }),
+        });
+        const data = await resp.json();
+        if (!resp.ok || data.status !== 'success') {
+          throw new Error(data.detail || data.message || JSON.stringify(data));
+        }
+        const oldItem = reviewPageMap.get(page) || {};
+        oldItem.confirmed = true;
+        reviewPageMap.set(page, oldItem);
+        renderReviewPageOptions();
+        applyReviewSummary(data.review);
+        setStatus(`第 ${page} 页已确认。`);
+      } catch (err) {
+        setStatus(`确认本页失败：${String(err)}`);
+      }
+    }
+
+    async function confirmAllPages() {
+      const pid = currentProjectId || selectedProjectId();
+      if (!pid) {
+        setStatus('请先选择项目。');
+        return;
+      }
+      try {
+        const resp = await fetch(`${API_BASE}/content/review/${encodeURIComponent(pid)}/confirm`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ all_pages: true, confirmed: true }),
+        });
+        const data = await resp.json();
+        if (!resp.ok || data.status !== 'success') {
+          throw new Error(data.detail || data.message || JSON.stringify(data));
+        }
+        reviewPageMap.forEach((item, key) => {
+          item.confirmed = true;
+          reviewPageMap.set(key, item);
+        });
+        renderReviewPageOptions();
+        applyReviewSummary(data.review);
+        setStatus('已确认全部页面，可开始汇报。');
+      } catch (err) {
+        setStatus(`全部确认失败：${String(err)}`);
+      }
     }
 
     async function stopAgent() {
@@ -869,6 +2475,7 @@
       pushToTalkBuffer = '';
       pushTalkBtn.innerHTML = '🔴 正在监听...松开发送';
       pushTalkBtn.className = 'btn stop ptt-round';
+      if (pttStage) pttStage.classList.add('is-talking');
       inputEl.value = '';
       setStatus('按住说话中，松开后会自动发送。');
       await new Promise((r) => requestAnimationFrame(() => r()));
@@ -896,6 +2503,7 @@
       pushToTalkPendingSend = true;
       setStatus('正在结束监听并准备发送。');
       pushTalkBtn.innerHTML = '⏳ 正在处理...准备发送';
+      if (pttStage) pttStage.classList.remove('is-talking');
       await new Promise((r) => requestAnimationFrame(() => r()));
       stopAsr();
     }
@@ -1017,7 +2625,10 @@
     }
 
     sendBtn.addEventListener('click', () => sendChat());
-    clearBtn.addEventListener('click', () => { outputEl.textContent = ''; });
+    clearBtn.addEventListener('click', () => {
+      consoleRawText = '';
+      outputEl.replaceChildren();
+    });
     stopBtn.addEventListener('click', stopAgent);
     if (autoListenToggle) {
       autoListenToggle.addEventListener('change', async () => {
@@ -1047,6 +2658,47 @@
     startDefenseBtn.addEventListener('click', () => callPresentationAction('/presentation/start', '开始汇报'));
     resumeDefenseBtn.addEventListener('click', () => callPresentationAction('/presentation/resume', '继续汇报'));
     finishBtn.addEventListener('click', () => callPresentationAction('/presentation/enter-defense-qa', '进入答辩模式'));
+    refreshProjectsBtn.addEventListener('click', () => loadProjects(currentProjectId));
+    createProjectBtn.addEventListener('click', createProject);
+    activateProjectBtn.addEventListener('click', activateProject);
+    importContentBtn.addEventListener('click', importContentPackage);
+    pollImportBtn.addEventListener('click', () => pollImportStatus({ autoLoop: false }));
+    loadReviewBtn.addEventListener('click', () => {
+      openConfigCenter('review');
+      loadReviewPages(selectedProjectId());
+    });
+    reviewPageSelect.addEventListener('change', applySelectedReviewPage);
+    saveNotesBtn.addEventListener('click', saveCurrentPageNotes);
+    confirmPageBtn.addEventListener('click', confirmCurrentPage);
+    confirmAllPagesBtn.addEventListener('click', confirmAllPages);
+    projectSelect.addEventListener('change', () => {
+      currentProjectId = selectedProjectId();
+      updateProjectPagePreview();
+      loadReviewPages(currentProjectId);
+    });
+    if (openUploadCenterBtn) {
+      openUploadCenterBtn.addEventListener('click', () => openConfigCenter('import'));
+    }
+    if (openNotesCenterBtn) {
+      openNotesCenterBtn.addEventListener('click', () => openConfigCenter('review'));
+    }
+    if (closeConfigCenterBtn) {
+      closeConfigCenterBtn.addEventListener('click', closeConfigCenter);
+    }
+    if (configCenterBackdrop) {
+      configCenterBackdrop.addEventListener('click', closeConfigCenter);
+    }
+    if (configTabImportBtn) {
+      configTabImportBtn.addEventListener('click', () => setConfigCenterTab('import'));
+    }
+    if (configTabReviewBtn) {
+      configTabReviewBtn.addEventListener('click', () => {
+        setConfigCenterTab('review');
+        if (selectedProjectId()) {
+          loadReviewPages(selectedProjectId());
+        }
+      });
+    }
 
     inputDeviceEl.addEventListener('change', async () => {
       if (!autoListeningEnabled) return;
@@ -1060,6 +2712,10 @@
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) sendChat();
     });
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && configCenterOverlay && !configCenterOverlay.hidden) {
+        closeConfigCenter();
+      }
+      if (configCenterOverlay && !configCenterOverlay.hidden) return;
       if (e.code !== 'Space') return;
       if (document.activeElement === inputEl) return; // 输入框聚焦时不触发全局空格
       e.preventDefault();
@@ -1068,6 +2724,7 @@
       startPushToTalk();
     });
     document.addEventListener('keyup', (e) => {
+      if (configCenterOverlay && !configCenterOverlay.hidden) return;
       if (e.code !== 'Space') return;
       if (document.activeElement === inputEl) return;
       e.preventDefault();
@@ -1080,22 +2737,37 @@
     setListenState(false, false);
     setMicState('ASR 待机', 'ok');
     resetPushToTalkButton();
+    ensureWaveAnimation();
+    updateProjectPagePreview();
+    setImportProgress(0, '等待导入', '选择 PPT 文件后点击“上传并开始导入”。');
     ensureAsrEvents();
     loadDevices();
+    setReviewGateLocked(true);
+    loadProjects().then(() => {
+      if (selectedProjectId()) {
+        return loadReviewPages(selectedProjectId());
+      }
+      return null;
+    });
 
-    (async () => {
+    async function openEnvConfigDialog(options = {}) {
+      const { autoPrompt = false } = options;
       try {
-        const resp = await fetch(`${API_BASE}/runtime/env/status`);
-        const data = await resp.json();
-        const needOpenAI = !data.has_openai_key;
-        const needMiniMax = !data.has_minimax_key;
-        if (!(needOpenAI || needMiniMax)) return;
+        if (envConfigOverlay) return;
 
-        // 生成弹窗逻辑保留
+        if (autoPrompt) {
+          const resp = await fetch(`${API_BASE}/runtime/env/status`);
+          const data = await resp.json();
+          const needOpenAI = !data.has_openai_key;
+          const needMiniMax = !data.has_minimax_key;
+          if (!(needOpenAI || needMiniMax)) return;
+        }
+
         const overlay = document.createElement('div');
+        envConfigOverlay = overlay;
         overlay.style.position = 'fixed';
         overlay.style.inset = '0';
-        overlay.style.background = 'rgba(15, 23, 34, 0.55)';
+        overlay.style.background = 'rgba(15, 23, 34, 0.24)';
         overlay.style.backdropFilter = 'blur(4px)';
         overlay.style.display = 'flex';
         overlay.style.alignItems = 'center';
@@ -1111,7 +2783,7 @@
         panel.style.padding = '24px';
 
         const title = document.createElement('h2');
-        title.textContent = '首次运行需要填写配置';
+        title.textContent = autoPrompt ? '首次运行需要填写配置' : 'API 配置';
         title.style.marginTop = '0';
         const desc = document.createElement('p');
         desc.textContent = '如果 .env 里已有值，这里会自动预填。保存后请重启主服务和 TTS 服务。';
@@ -1157,16 +2829,126 @@
           mk('OPENAI_MODEL', 'OPENAI_MODEL', '例如：gpt-4o'),
           mk('OPENAI_TEMPERATURE', 'OPENAI_TEMPERATURE', '例如：0.7'),
           mk('MINIMAX_API_KEY', 'MINIMAX_API_KEY', '必填'),
-          mk('MINIMAX_WS_URL', 'MINIMAX_WS_URL', '默认：wss://api.minimax.io/ws/v1/t2a_v2'),
+          mk('MINIMAX_WS_URL', 'MINIMAX_WS_URL', '默认：wss://api.minimax.chat/ws/v1/t2a_v2'),
           mk('MINIMAX_MODEL', 'MINIMAX_MODEL', '默认：speech-2.8-turbo'),
           mk('MINIMAX_VOICE_ID', 'MINIMAX_VOICE_ID', '默认：moss_audio_...'),
           mk('MINIMAX_START_BUFFER_MS', 'MINIMAX_START_BUFFER_MS', '默认：120'),
         ];
         for (const f of fields) form.appendChild(f);
 
+        const actionWrap = document.createElement('div');
+        actionWrap.style.display = 'flex';
+        actionWrap.style.justifyContent = 'space-between';
+        actionWrap.style.alignItems = 'center';
+        actionWrap.style.gap = '12px';
+        actionWrap.style.marginTop = '16px';
+
+        const actionHint = document.createElement('div');
+        actionHint.textContent = autoPrompt
+          ? '可先跳过，仅浏览页面效果。需要语音问答和播报时再回来填写即可。'
+          : '你可以随时在这里修改 API 配置。';
+        actionHint.style.fontSize = '12px';
+        actionHint.style.color = '#64748b';
+
+        const actionBtns = document.createElement('div');
+        actionBtns.style.display = 'flex';
+        actionBtns.style.gap = '8px';
+
+        const skipBtn = document.createElement('button');
+        skipBtn.type = 'button';
+        skipBtn.textContent = autoPrompt ? '稍后再配（跳过）' : '关闭';
+        skipBtn.style.height = '40px';
+        skipBtn.style.padding = '0 14px';
+        skipBtn.style.border = '1px solid #cbd5e1';
+        skipBtn.style.borderRadius = '8px';
+        skipBtn.style.background = '#f8fafc';
+        skipBtn.style.cursor = 'pointer';
+
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.textContent = '保存到 .env';
+        saveBtn.style.height = '40px';
+        saveBtn.style.padding = '0 14px';
+        saveBtn.style.border = '1px solid #2563eb';
+        saveBtn.style.borderRadius = '8px';
+        saveBtn.style.background = '#2563eb';
+        saveBtn.style.color = '#ffffff';
+        saveBtn.style.cursor = 'pointer';
+
+        actionBtns.appendChild(skipBtn);
+        actionBtns.appendChild(saveBtn);
+        actionWrap.appendChild(actionHint);
+        actionWrap.appendChild(actionBtns);
+
+        function closeOverlay() {
+          if (overlay && overlay.parentNode) {
+            overlay.parentNode.removeChild(overlay);
+          }
+          if (envConfigOverlay === overlay) {
+            envConfigOverlay = null;
+          }
+        }
+
+        skipBtn.addEventListener('click', () => {
+          closeOverlay();
+          setStatus(autoPrompt ? '已跳过首次配置，可先查看前端页面效果。' : '已关闭 API 配置窗口。');
+        });
+
+        saveBtn.addEventListener('click', async () => {
+          const entries = {};
+          for (const k of Object.keys(fieldMap)) {
+            const el = fieldMap[k];
+            if (!el) continue;
+            const val = String(el.value || '').trim();
+            if (!val) continue;
+            if (/_API_KEY$/.test(k) && el.dataset.masked && val === el.dataset.masked) {
+              continue;
+            }
+            entries[k] = val;
+          }
+
+          if (!Object.keys(entries).length) {
+            setStatus('没有可保存的配置项。');
+            return;
+          }
+
+          saveBtn.disabled = true;
+          saveBtn.style.opacity = '0.7';
+          const oldText = saveBtn.textContent;
+          saveBtn.textContent = '保存中...';
+
+          try {
+            const uResp = await fetch(`${API_BASE}/runtime/env/update`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ entries })
+            });
+            const uData = await uResp.json();
+            if (!uResp.ok || uData.status !== 'success') {
+              throw new Error(uData.detail || uData.message || JSON.stringify(uData));
+            }
+            closeOverlay();
+            setStatus('配置已保存，请重启主服务和 TTS 服务后生效。');
+          } catch (err) {
+            setStatus(`配置保存失败：${String(err)}`);
+          } finally {
+            saveBtn.disabled = false;
+            saveBtn.style.opacity = '1';
+            saveBtn.textContent = oldText;
+          }
+        });
+
+        overlay.addEventListener('click', (e) => {
+          if (e.target === overlay) {
+            closeOverlay();
+            setStatus('已关闭配置弹窗，可继续操作。');
+          }
+        });
+
         panel.appendChild(title);
         panel.appendChild(desc);
         panel.appendChild(form);
+        panel.appendChild(actionWrap);
         overlay.appendChild(panel);
         document.body.appendChild(overlay);
 
@@ -1213,8 +2995,14 @@
       } catch (e) {
         console.error('配置弹窗逻辑异常', e);
       }
-    })();
+    }
+
+    if (envConfigBtn) {
+      envConfigBtn.addEventListener('click', () => openEnvConfigDialog({ autoPrompt: false }));
+    }
+    openEnvConfigDialog({ autoPrompt: true });
   </script>
 </body>
 
 </html>
+

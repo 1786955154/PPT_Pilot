@@ -36,10 +36,13 @@
 7. `app/asr_service.py`
 8. `app/tts_service.py`
 9. `app/tts_server.py`
-10. `run.py`
-11. `web/index.html`
-12. `web/agent_control.html`
-13. `web/pages/1.html`
+10. `app/content_workspace.py`
+11. `app/content_importer.py`
+12. `app/content_retrieval.py`
+13. `run.py`
+14. `web/index.html`
+15. `web/agent_control.html`
+16. `web/pages/1.html`
 
 如果资源/智能有限，至少先看：
 
@@ -50,6 +53,12 @@
 5. `run.py`
 6. `web/index.html`
 7. `web/pages/1.html`
+
+新增内容导入相关最少阅读：
+
+1. `app/content_workspace.py`
+2. `app/content_importer.py`
+3. `web/agent_control.html`
 
 ---
 
@@ -113,6 +122,17 @@ Agent 的很多行为不是直接写死在 prompt 里，而是通过这些 tools
 
 所以当用户说“继续汇报”“跳到第 5 页”时，重点不是模型怎么回复，而是它是否会正确调用工具、切换状态、恢复流程。
 
+### 6. 内容工作区与导入门禁
+
+现在支持通过控制台上传 `.pptx` 与辅助资料，导入到项目工作区，并在“逐页确认讲稿”完成前阻止开始汇报。
+
+核心点：
+
+- 项目元信息、页级确认状态、资料索引在 `ContentWorkspace`
+- `.pptx` 转页面 + `speaker-notes` 生成在 `ContentImporter`
+- 问答弱检索在 `ContentRetriever`
+- `presentation_start` 通过 start guard 检查是否完成确认
+
 ---
 
 ## 前后端耦合点
@@ -149,7 +169,32 @@ Agent 的很多行为不是直接写死在 prompt 里，而是通过这些 tools
 这是最重要的一节。  
 可能你面对的用户不会写代码，他们只会对你说“帮我换成我自己的答辩内容”。你必须知道应该改哪里。
 
-如果用户想把这个项目改成自己的汇报 / 答辩内容，必须要同时修改四个地方：
+如果用户想把这个项目改成自己的汇报 / 答辩内容，优先判断用户要的是哪一种：
+
+### 路径 A：普通换稿 / 换 PPT / 快速开讲（优先推荐）
+
+优先走 **内容工作区导入**，不要一上来就让用户手改仓库源码。
+
+适用场景：
+
+- 用户手里已经有 `.pptx`
+- 用户只是想快速换成自己的汇报内容
+- 用户不想改代码或不会改代码
+
+操作重点：
+
+1. 在 `web/agent_control.html` 的「配置中心」里进入 `内容工作区`
+2. 新建项目并上传 `.pptx`
+3. 视需要补充 `md/txt/pdf/docx/xlsx` 材料
+4. 在 `讲稿预览确认` 中逐页检查和确认 `speaker-notes`
+
+这一路径下，页面 HTML 与 `speaker-notes` 会由导入流程生成或覆盖，Agent 应优先引导用户完成导入和确认，而不是让用户手工改 `web/pages/*.html`。
+
+### 路径 B：深度定制 / 固化到仓库里的新版本
+
+如果用户要做的是“把仓库本身长期改成另一套答辩系统”，或者明确要求修改默认讲解逻辑、知识底座和内置页面资源，再进入下面这套源码级改法。
+
+在这种场景下，通常需要同步处理四个地方：
 
 ### 1. 改 Agent system prompt 里的“汇报章节目录 / 讲解逻辑”
 
@@ -223,7 +268,7 @@ PPT 页面本身在这里。
 - 画面看起来是新的
 - 但 Agent 讲的还是旧稿子
 
-所以当用户想“换成自己的版本”时，最正确的理解是：
+所以当用户想“把仓库默认内容永久换成自己的版本”时，最正确的理解是：
 
 1. 改页面视觉内容(html文件)
 2. 改 `speaker-notes` 里的讲稿
@@ -231,6 +276,11 @@ PPT 页面本身在这里。
 4. 改 `paper-knowledge`
 
 不要只改其中一个。必须四个同时改。或者至少提示用户，有四个地方需要修改。
+
+补充说明：
+
+- 如果用户已经走了“内容工作区导入”路径，就不要再默认要求他同步手改这四处源码。
+- 只有在用户要提交仓库改动、固化默认页面/默认知识/默认提示词时，才把这四处作为必改项。
 
 
 ---

@@ -39,3 +39,17 @@ class AppState(BaseModel):
     presentation_started: bool = False
     presentation_finished: bool = False
     qa_locked: bool = False
+
+
+class ProjectCreateRequest(BaseModel):
+    name: str = Field(default="", max_length=128)
+
+
+class PageNotesUpdateRequest(BaseModel):
+    notes: str = ""
+
+
+class ReviewConfirmRequest(BaseModel):
+    page: Optional[int] = Field(default=None, ge=1)
+    confirmed: bool = True
+    all_pages: bool = False
