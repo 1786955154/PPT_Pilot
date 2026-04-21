@@ -4,9 +4,14 @@
 [![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-red.svg)](https://creativecommons.org/licenses/by-nc/4.0/)
 [![Platform: Windows](https://img.shields.io/badge/Platform-Windows-lightgrey.svg)]()
 
-> **PPT-Pilot** 是一款（原本）为学术组会汇报场景打造的本地化交互式 AI 智能体。
+> **PPT-Pilot** 最初为学术组会 / 答辩汇报场景打造，当前版本在保留原有汇报状态机与语音交互能力的基础上，进一步演进为支持“内容导入、讲稿确认、高保真展示”的本地化交互式 AI 汇报智能体。
 
-PPT-Pilot 深度整合了幻灯片控制、讲稿状态机、本地 ASR/TTS 管线与 Agent 决策能力，使 AI 能够像真实答辩者一样完成完整链路
+PPT-Pilot 深度整合了幻灯片控制、讲稿状态机、本地 ASR/TTS 管线与 Agent 决策能力，使 AI 能够像真实答辩者一样完成完整链路。当前版本并不是替换原有流程，而是在原有“内置页面 + 固定讲稿”模式之上，新增了面向真实使用场景的内容工作区导入能力。
+
+当前版本支持两种使用方式：
+
+1. 直接使用仓库内置的页面与讲稿，快速体验完整汇报流程。
+2. 通过内容工作区导入自己的 `.pptx` 和辅助资料，生成页面与 `speaker-notes` 后再进行逐页确认与汇报。
 
 项目提供`LOADME.md`文件，方便AI理解项目结构与功能。建议用 Trae、 VS Code +插件等 AI IDE 修改本项目，理解、修改、调试更高效。
 
@@ -18,6 +23,7 @@ PPT-Pilot 深度整合了幻灯片控制、讲稿状态机、本地 ASR/TTS 管�
 ## 📢 News
 
 - **[2026.03.26]** PPT-Pilot 首版发布！
+- **[2026.04]** 在原有汇报状态机与语音交互流程基础上，新增内容工作区导入、讲稿逐页确认与高保真原图展示能力。
 
 ---
 
@@ -40,6 +46,9 @@ PPT-Pilot 深度整合了幻灯片控制、讲稿状态机、本地 ASR/TTS 管�
 
 - 📦 **内容工作区导入（Beta）**  
   支持在控制台上传 `.pptx` 和辅助资料（`md/txt/pdf/docx/xlsx`），自动生成 `web/pages` 与 `speaker-notes`，并在逐页确认后解锁“开始汇报”。
+
+- 🖼️ **高保真原图展示**  
+  在导入模式下优先使用 PowerPoint 原生导出整页图片，尽量保留原稿视觉效果；导出失败时再自动回退到结构化布局。
 
 
 ---
