@@ -43,7 +43,7 @@ class Settings(BaseModel):
     tts_idle_timeout_seconds: float = Field(default_factory=lambda: float(os.getenv("TTS_IDLE_TIMEOUT_SECONDS", "120.0")))
     tts_start_grace_seconds: float = Field(default_factory=lambda: float(os.getenv("TTS_START_GRACE_SECONDS", "0.35")))
     minimax_api_key: str = Field(default_factory=lambda: os.getenv("MINIMAX_API_KEY", ""))
-    minimax_ws_url: str = Field(default_factory=lambda: os.getenv("MINIMAX_WS_URL", "wss://api.minimax.io/ws/v1/t2a_v2"))
+    minimax_ws_url: str = Field(default_factory=lambda: os.getenv("MINIMAX_WS_URL", "wss://api.minimax.chat/ws/v1/t2a_v2"))
     minimax_voice_id: str = Field(default_factory=lambda: os.getenv("MINIMAX_VOICE_ID", "Chinese (Mandarin)_Gentleman"))
     minimax_model: str = Field(default_factory=lambda: os.getenv("MINIMAX_MODEL", "speech-2.8-turbo"))
     minimax_start_buffer_ms: int = Field(default_factory=lambda: int(os.getenv("MINIMAX_START_BUFFER_MS", "120")))
@@ -64,6 +64,14 @@ class Settings(BaseModel):
     asr_max_speech_seconds: float = Field(default_factory=lambda: float(os.getenv("ASR_MAX_SPEECH_SECONDS", "20.0")))
     asr_meter_scale: float = Field(default_factory=lambda: float(os.getenv("ASR_METER_SCALE", "8.0")))
     asr_vad_filter: bool = Field(default_factory=lambda: os.getenv("ASR_VAD_FILTER", "1").lower() in {"1", "true", "yes", "on"})
+    content_data_dir_name: str = Field(default_factory=lambda: os.getenv("CONTENT_DATA_DIR_NAME", "data/content"))
+    content_upload_limit_mb: int = Field(default_factory=lambda: int(os.getenv("CONTENT_UPLOAD_LIMIT_MB", "120")))
+    content_material_chunk_size: int = Field(default_factory=lambda: int(os.getenv("CONTENT_MATERIAL_CHUNK_SIZE", "900")))
+    content_material_chunk_overlap: int = Field(default_factory=lambda: int(os.getenv("CONTENT_MATERIAL_CHUNK_OVERLAP", "120")))
+    content_notes_use_llm: bool = Field(default_factory=lambda: os.getenv("CONTENT_NOTES_USE_LLM", "1").lower() in {"1", "true", "yes", "on"})
+    content_notes_max_chars: int = Field(default_factory=lambda: int(os.getenv("CONTENT_NOTES_MAX_CHARS", "220")))
+    content_import_llm_timeout_seconds: float = Field(default_factory=lambda: float(os.getenv("CONTENT_IMPORT_LLM_TIMEOUT_SECONDS", "22.0")))
+    content_fidelity_use_native_image: bool = Field(default_factory=lambda: os.getenv("CONTENT_FIDELITY_USE_NATIVE_IMAGE", "1").lower() in {"1", "true", "yes", "on"})
 
     @property
     def web_root(self) -> Path:
@@ -76,6 +84,10 @@ class Settings(BaseModel):
     @property
     def skills_path(self) -> Path:
         return self.project_root / self.skills_dir_name
+
+    @property
+    def content_data_root(self) -> Path:
+        return self.project_root / self.content_data_dir_name
 
     @property
     def tts_urls(self) -> dict[str, str]:
@@ -108,6 +120,8 @@ class Settings(BaseModel):
             "asr_device": self.asr_device,
             "minimax_model": self.minimax_model,
             "minimax_voice_id": self.minimax_voice_id,
+            "content_upload_limit_mb": self.content_upload_limit_mb,
+            "content_data_root": str(self.content_data_root),
         }
 
 

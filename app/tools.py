@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from typing import Optional
+from typing import Callable, Optional
 
 from langchain_core.tools import tool
 
@@ -13,11 +13,19 @@ from .session import SessionManager
 
 
 class ToolRegistry:
-    def __init__(self, state: AppState, presenter: Presenter, session: SessionManager, ppt: PPTBridge) -> None:
+    def __init__(
+        self,
+        state: AppState,
+        presenter: Presenter,
+        session: SessionManager,
+        ppt: PPTBridge,
+        start_guard: Callable[[], tuple[bool, str]] | None = None,
+    ) -> None:
         self.state = state
         self.presenter = presenter
         self.session = session
         self.ppt = ppt
+        self.start_guard = start_guard
 
     def _save_resume_point(self) -> None:
         if self.presenter.page is None:
@@ -60,6 +68,16 @@ class ToolRegistry:
 
     def _autoplay_blocked(self) -> bool:
         return bool(self.state.qa_locked)
+
+    def _can_start_presentation(self) -> tuple[bool, str]:
+        if self.start_guard is None:
+            return True, ""
+        try:
+            allowed, reason = self.start_guard()
+            return bool(allowed), str(reason or "")
+        except Exception as exc:
+            logger.warning("start guard check failed: %s", exc)
+            return True, ""
 
     async def _force_jump_for_qa(self, page: Optional[int], source_tool: str) -> str:
         target_page = page if page and page > 0 else (self.presenter.page or self.state.current_page)
@@ -148,6 +166,10 @@ class ToolRegistry:
         @tool("presentation_start", description="Start the formal presentation from page 1 or from a specified page, and continue automatically.")
         async def presentation_start(from_page: Optional[int] = 1) -> str:
             self._log_state("presentation_start.before", from_page=from_page)
+            allowed, reason = self._can_start_presentation()
+            if not allowed:
+                self._log_state("presentation_start.blocked", reason=reason)
+                return reason or "Presentation start is blocked until content review is completed."
             if self._autoplay_blocked():
                 return await self._force_jump_for_qa(from_page, "presentation_start")
             await self.session.stop_audio()
@@ -188,6 +210,10 @@ class ToolRegistry:
                 "presentation_resume.before",
                 from_saved_point=from_saved_point,
             )
+            allowed, reason = self._can_start_presentation()
+            if not allowed:
+                self._log_state("presentation_resume.blocked", reason=reason)
+                return reason or "Presentation resume is blocked until content review is completed."
             if self._autoplay_blocked():
                 target_page = self.state.resume_page if from_saved_point else self.presenter.page
                 return await self._force_jump_for_qa(target_page, "presentation_resume")
@@ -227,6 +253,11 @@ class ToolRegistry:
         @tool("presentation_replay_page", description="Replay the current page or a specified page from the start.")
         async def presentation_replay_page(page: Optional[int] = None, auto_advance: bool = True) -> str:
             self._log_state("presentation_replay_page.before", page=page, auto_advance=auto_advance)
+            if auto_advance:
+                allowed, reason = self._can_start_presentation()
+                if not allowed:
+                    self._log_state("presentation_replay_page.blocked", reason=reason)
+                    return reason or "Presentation replay is blocked until content review is completed."
             target_page = page if page and page > 0 else self.presenter.page
             if target_page is None:
                 return "No page is available to replay."

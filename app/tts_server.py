@@ -354,6 +354,8 @@ async def shutdown_event() -> None:
         _worker_task.cancel()
         try:
             await _worker_task
+        except asyncio.CancelledError:
+            pass
         except Exception:
             pass
     _worker_task = None

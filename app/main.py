@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import pathlib
 import sys
 import time
+import uuid
+from datetime import datetime
+from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -18,7 +22,19 @@ if __package__ is None or __package__ == "":
 from app.asr_service import LocalASRService
 from app.agent_runtime import AgentRuntime
 from app.config import logger, preview_text, settings
-from app.models import ASRStartRequest, AppMode, AppState, ChatRequest, PageEnterRequest
+from app.content_importer import ContentImporter, replace_speaker_notes_in_html
+from app.content_retrieval import ContentRetriever
+from app.content_workspace import ContentWorkspace
+from app.models import (
+    ASRStartRequest,
+    AppMode,
+    AppState,
+    ChatRequest,
+    PageEnterRequest,
+    PageNotesUpdateRequest,
+    ProjectCreateRequest,
+    ReviewConfirmRequest,
+)
 from app.ppt_runtime import PPTBridge, Presenter
 from app.session import SessionManager
 from app.text_utils import parse_agent_json, sse_event
@@ -43,9 +59,39 @@ session_manager = SessionManager(presenter=presenter, tts=tts)
 agent_runtime: AgentRuntime | None = None
 asr_service = LocalASRService()
 tool_map: dict[str, object] = {}
+content_workspace = ContentWorkspace(project_root=settings.project_root, web_pages_root=settings.web_pages_root)
+content_importer = ContentImporter(content_workspace)
+content_retriever = ContentRetriever(content_workspace)
 
 
-def build_runtime_context(raw_user_text: str) -> str:
+def _start_guard() -> tuple[bool, str]:
+    return content_workspace.validate_active_project_ready()
+
+
+def _safe_filename(name: str) -> str:
+    base = re.sub(r"[^A-Za-z0-9._-]+", "_", str(name or "").strip())
+    return base or f"upload_{uuid.uuid4().hex[:8]}"
+
+
+async def _save_upload_file(upload: UploadFile, dst_dir: Path, *, max_mb: int) -> Path:
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    dst = dst_dir / _safe_filename(upload.filename or "")
+    max_bytes = max(1, int(max_mb)) * 1024 * 1024
+    size = 0
+    with dst.open("wb") as f:
+        while True:
+            chunk = await upload.read(1024 * 1024)
+            if not chunk:
+                break
+            size += len(chunk)
+            if size > max_bytes:
+                raise HTTPException(status_code=413, detail=f"Upload file is too large (> {max_mb} MB): {upload.filename}")
+            f.write(chunk)
+    await upload.close()
+    return dst
+
+
+def build_runtime_context(raw_user_text: str, retrieved_snippets: list[dict] | None = None) -> str:
     current_script = (state.current_script or "").strip()
     current_page_text = (state.current_page_text or "").strip()
     context_lines = [
@@ -64,6 +110,14 @@ def build_runtime_context(raw_user_text: str) -> str:
         context_lines.extend(["Current page text:", current_page_text, ""])
     if current_script:
         context_lines.extend(["Current speaker notes:", current_script, ""])
+    if retrieved_snippets:
+        context_lines.append("Retrieved supporting materials (weak retrieval, optional references):")
+        for idx, item in enumerate(retrieved_snippets, start=1):
+            filename = str(item.get("filename", "material"))
+            text = str(item.get("text", "")).strip()
+            if text:
+                context_lines.append(f"[{idx}] ({filename}) {text}")
+        context_lines.append("")
     context_lines.extend(["User instruction:", raw_user_text])
     return "\n".join(context_lines)
 
@@ -107,6 +161,20 @@ async def get_runtime_status() -> dict:
     except Exception as exc:
         tts_status["error"] = str(exc)
 
+    active_project = content_workspace.get_active_project()
+    content_status = {
+        "active_project": None,
+    }
+    if active_project:
+        content_status["active_project"] = {
+            "id": active_project.get("id"),
+            "name": active_project.get("name"),
+            "render_mode": active_project.get("render_mode"),
+            "reviewed": bool(active_project.get("reviewed", 0)),
+            "total_pages": int(active_project.get("total_pages", 0)),
+            "confirmed_pages": int(active_project.get("confirmed_pages", 0)),
+        }
+
     return {
         "presentation": summarize_state(),
         "asr": asr_service.status(),
@@ -115,6 +183,7 @@ async def get_runtime_status() -> dict:
             "active": bool(session_manager.active_task and not session_manager.active_task.done()),
             "presenter_task_active": bool(presenter.task and not presenter.task.done()),
         },
+        "content": content_status,
     }
 
 
@@ -130,7 +199,20 @@ async def on_startup() -> None:
     await tts.startup()
     await ppt.startup()
     await asr_service.startup()
-    tools = ToolRegistry(state=state, presenter=presenter, session=session_manager, ppt=ppt).build()
+    active_project = content_workspace.get_active_project()
+    if active_project:
+        try:
+            content_workspace.sync_project_pages_to_web(str(active_project.get("id")))
+            logger.info("content.startup active project synced: %s", active_project.get("id"))
+        except Exception as exc:
+            logger.warning("content.startup sync failed: project=%s error=%s", active_project.get("id"), exc)
+    tools = ToolRegistry(
+        state=state,
+        presenter=presenter,
+        session=session_manager,
+        ppt=ppt,
+        start_guard=_start_guard,
+    ).build()
     tool_map = {tool.name: tool for tool in tools}
     agent_runtime = AgentRuntime(tools=tools)
 
@@ -141,6 +223,7 @@ async def on_shutdown() -> None:
     await asr_service.shutdown()
     await ppt.shutdown()
     await tts.shutdown()
+    content_workspace.close()
 
 
 @app.get("/")
@@ -181,6 +264,142 @@ async def runtime_status():
 @app.get("/runtime/config")
 async def runtime_config():
     return settings.public_runtime_config()
+
+
+@app.post("/content/projects")
+async def content_create_project(req: ProjectCreateRequest):
+    project = content_workspace.create_project(req.name)
+    return {"status": "success", "project": project}
+
+
+@app.get("/content/projects")
+async def content_list_projects():
+    projects = content_workspace.list_projects()
+    return {"projects": projects}
+
+
+@app.get("/content/active")
+async def content_active_project():
+    project = content_workspace.get_active_project()
+    if not project:
+        return {"active_project": None}
+    review = content_workspace.refresh_project_review_state(project["id"])
+    project["reviewed"] = 1 if review["reviewed"] else 0
+    project["confirmed_pages"] = review["confirmed_pages"]
+    project["total_pages"] = review["total_pages"]
+    return {"active_project": project}
+
+
+@app.post("/content/projects/{project_id}/activate")
+async def content_activate_project(project_id: str):
+    project = content_workspace.get_project(project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found.")
+    content_workspace.sync_project_pages_to_web(project_id)
+    project = content_workspace.set_active_project(project_id)
+    return {"status": "success", "project": project}
+
+
+@app.post("/content/import")
+async def content_import(
+    project_id: str = Form(...),
+    render_mode: str = Form("fidelity"),
+    activate: bool = Form(True),
+    ppt_file: UploadFile = File(...),
+    material_files: list[UploadFile] | None = File(default=None),
+):
+    project = content_workspace.get_project(project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found.")
+    if state.mode == AppMode.PRESENTING:
+        raise HTTPException(status_code=409, detail="Please stop the presentation before importing content.")
+
+    mode = (render_mode or "fidelity").strip().lower()
+    if mode not in {"structured", "fidelity"}:
+        raise HTTPException(status_code=400, detail="render_mode must be one of: structured, fidelity.")
+
+    ppt_name = (ppt_file.filename or "").lower()
+    if not ppt_name.endswith(".pptx"):
+        raise HTTPException(status_code=400, detail="Only .pptx files are supported in this version.")
+
+    batch_dir = content_workspace.project_upload_dir(project_id) / datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+    batch_dir.mkdir(parents=True, exist_ok=True)
+
+    saved_ppt = await _save_upload_file(ppt_file, batch_dir, max_mb=settings.content_upload_limit_mb)
+    saved_materials: list[Path] = []
+    for item in material_files or []:
+        saved = await _save_upload_file(item, batch_dir, max_mb=settings.content_upload_limit_mb)
+        saved_materials.append(saved)
+
+    task_id = content_importer.start_import(
+        project_id=project_id,
+        ppt_file=saved_ppt,
+        material_files=saved_materials,
+        render_mode=mode,
+        activate=bool(activate),
+    )
+    return {"status": "success", "task_id": task_id, "project_id": project_id}
+
+
+@app.get("/content/import/{task_id}")
+async def content_import_status(task_id: str):
+    task = content_workspace.get_import_task(task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="Import task not found.")
+    return {"task": task}
+
+
+@app.get("/content/review/{project_id}/pages")
+async def content_review_pages(project_id: str):
+    project = content_workspace.get_project(project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found.")
+    review = content_workspace.refresh_project_review_state(project_id)
+    pages = content_workspace.list_review_pages(project_id)
+    return {
+        "project": content_workspace.get_project(project_id),
+        "review": review,
+        "pages": pages,
+    }
+
+
+@app.post("/content/review/{project_id}/pages/{page_num}/notes")
+async def content_review_update_notes(project_id: str, page_num: int, req: PageNotesUpdateRequest):
+    project = content_workspace.get_project(project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found.")
+    if page_num <= 0:
+        raise HTTPException(status_code=400, detail="Invalid page number.")
+
+    content_workspace.update_page_notes(project_id, page_num, req.notes or "")
+    project_html = content_workspace.project_pages_dir(project_id) / f"{page_num}.html"
+    replace_speaker_notes_in_html(project_html, req.notes or "")
+
+    active = content_workspace.get_active_project()
+    if active and str(active.get("id")) == project_id:
+        live_html = settings.web_pages_root / f"{page_num}.html"
+        if project_html.is_file():
+            live_html.write_text(project_html.read_text(encoding="utf-8"), encoding="utf-8")
+
+    review = content_workspace.refresh_project_review_state(project_id)
+    return {"status": "success", "review": review}
+
+
+@app.post("/content/review/{project_id}/confirm")
+async def content_review_confirm(project_id: str, req: ReviewConfirmRequest):
+    project = content_workspace.get_project(project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found.")
+
+    if req.all_pages:
+        content_workspace.confirm_all_pages(project_id, confirmed=req.confirmed)
+    elif req.page is not None:
+        content_workspace.set_page_confirmed(project_id, req.page, confirmed=req.confirmed)
+    else:
+        raise HTTPException(status_code=400, detail="Provide page or set all_pages=true.")
+
+    review = content_workspace.refresh_project_review_state(project_id)
+    return {"status": "success", "review": review}
 
 
 class EnvUpdateRequest(BaseModel):
@@ -260,6 +479,9 @@ async def asr_stop():
 
 @app.post("/presentation/start")
 async def presentation_start_direct():
+    allowed, reason = _start_guard()
+    if not allowed:
+        return {"status": "error", "detail": reason}
     tool = tool_map.get("presentation_start")
     if tool is None:
         return {"status": "error", "detail": "presentation_start tool is not available"}
@@ -384,7 +606,20 @@ async def chat(req: ChatRequest):
         if state.current_page is None:
             await presenter.refresh_page_data(timeout=1.0)
 
-        inputs = agent_runtime.build_inputs(build_runtime_context(req.text))
+        active_project = content_workspace.get_active_project()
+        retrieved_snippets: list[dict] = []
+        if active_project:
+            try:
+                retrieved_snippets = content_retriever.search_snippets(
+                    str(active_project.get("id")),
+                    req.text,
+                    limit=4,
+                )
+            except Exception as exc:
+                logger.warning("content retrieval failed: %s", exc)
+                retrieved_snippets = []
+        runtime_context = build_runtime_context(req.text, retrieved_snippets=retrieved_snippets)
+        inputs = agent_runtime.build_inputs(runtime_context)
         assistant_buffer = ""
         streamed_text_buffer = ""
         streamed_text_last_log_len = 0
@@ -403,7 +638,7 @@ async def chat(req: ChatRequest):
             "presentation_resume",
             "presentation_replay_page",
         }
-        logger.info("chat runtime context preview: %s", preview_text(build_runtime_context(req.text), limit=320))
+        logger.info("chat runtime context preview: %s", preview_text(runtime_context, limit=320))
 
         try:
             async for chunk in agent_runtime.agent.astream(inputs, config=config, stream_mode="messages"):
